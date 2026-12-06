@@ -27,8 +27,7 @@ docs/
 │   └── assets/                  # og-card + agent sprites
 ├── api/gates.md                 # feature reference
 ├── ops/hosting.md               # how specnaut.com is served + crawler access
-├── cloud-credentials.md
-└── headless-vm-mode.md
+└── cloud-credentials.md
 scripts/build-docs.ts            # the static-site builder (Deno + @deno/gfm)
 scripts/build_values.ts          # every __SPECNAUT_…__ placeholder, incl. the one install command
 scripts/landing.ts               # mirrors docs/site/, assembles its partials, fills its placeholders

@@ -55,7 +55,7 @@ Manual download: pick the binary for your OS/arch from
 If you want Specnaut's skills and sub-agents available across **all your projects** without running
 `specnaut init`, install Specnaut as a plugin / extension in your harness. Specnaut ships adapters
 for five harnesses with the same skill content across all of them — the three top-level skills
-(`task`, `specnaut`, `ship`) and their phase docs, the other bundled skills and the sub-agents. A
+(`task`, `specnaut`, `release`) and their phase docs, the other bundled skills and the sub-agents. A
 plugin injects nothing into a session: the harness discovers the skills and agents from the plugin
 itself.
 
@@ -142,7 +142,7 @@ Specnaut gives your harness three skills, and the split between them is the mode
 | --------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | **`/task`**     | one unit of work — from backlog item to merged branch, audits included                              | `/task add "…"`, `/task plan <id>`, `/task audit --security`                  |
 | **`/specnaut`** | the framework itself — its documentation, what is installed, upgrading, reporting a problem with it | `/specnaut doc`, `/specnaut list`, `/specnaut upgrade`, `/specnaut issue "…"` |
-| **`/ship`**     | going to production — versioning and release notes                                                  | `/ship tag`, `/ship release`                                                  |
+| **`/release`**  | going to production — versioning and release notes                                                  | `/release`, `/release tag`, `/release release`                                |
 
 Carry the work from backlog to merge, keep the framework current, ship it.
 
@@ -169,9 +169,14 @@ pre-filled link instead. It places no card on any board, and work on your own pr
 `/task add`.
 
 Neither `/task` nor `/specnaut` carries a release concern. Tagging and release notes used to sit
-under `/specnaut` as the `tag-version` and `release-version` phases; they are now `/ship tag` and
-`/ship release`. Both the owner and the verb changed, so `/ship tag-version` is not a command — see
-[Ship: versioning and release notes](#ship-versioning-and-release-notes).
+under `/specnaut` as the `tag-version` and `release-version` phases; they are now `/release tag` and
+`/release release`. Both the owner and the verb changed, so `/release tag-version` is not a command
+— see [Release: versioning and release notes](#release-versioning-and-release-notes).
+
+> **Renamed in 10.0.** `/ship` is now `/release`, because Claude Code's built-in `/ship` shadows it.
+> The phases keep their names: `/ship tag` is `/release tag`, `/ship release` is `/release release`.
+> `specnaut upgrade` moves the skill and any addendum, your edits included; instructions of your own
+> that say `/ship` are yours to update.
 
 > **Moved in 7.2.** `/board …` is now `/task …` (`/board update` is `/task edit`); `/specnaut plan`,
 > `tasks`, `implement`, `review`, `merge` and `constitution` are now `/task plan`, …; `/code-audit`
@@ -179,11 +184,10 @@ under `/specnaut` as the `tag-version` and `release-version` phases; they are no
 > are `/task audit --security`, `--archi`, `--perf`, `--a11y` and `--deps`. The old addresses print
 > the new one and stop; there are no aliases. See
 > [`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) in the CLI
-> repository for what `specnaut upgrade` moves for you.
+> repository for the full list.
 
 > **Changed in 7.3.** `tasks` is part of `implement`: `/task tasks` prints `/task implement` and
-> stops. The constitution lives at `docs/constitution.md`, the roster is nine agents, and
-> `merge: manual` holds harder — see [Changed in 7.3](#changed-in-73).
+> stops. The constitution lives at `docs/constitution.md`, and the roster is nine agents.
 
 ### The constitution: `docs/constitution.md`
 
@@ -195,11 +199,11 @@ anything else, and the plan cites, by name, each principle the change could brea
 
 It is a team document, not Specnaut's: once it exists, no `init` or `upgrade` rewrites it, with or
 without `--force`. Amend it with `/task constitution` when you need to — it is not a step to run
-before your first plan. An amendment is drafted, shown to you as a diff with its `Version:` bump
-(semantic versioning), and written only after you reply with the exact confirmation phrase it
-prints; a hook refuses any other write to the file. It is loaded into every session, so it keeps
-principles only — delivery status and incident history belong in the backlog — and it has the
-shortest size limits of any file.
+before your first plan. An amendment happens only because you asked for it, with a reason: it is
+drafted as the smallest change that serves that reason, takes a `Version:` bump (semantic
+versioning), and is committed alone with your reason in the body. It is loaded into every session,
+so it keeps principles only — delivery status and incident history belong in the backlog — and it
+has the shortest size limits of any file.
 
 **If you publish `docs/` as a site**, the constitution is published with it: exclude
 `docs/constitution.md` if it must stay private.
@@ -220,7 +224,7 @@ folder, a folder tree, and functions and classes by estimate. It exits 0 with no
 and 1 with a file over one; estimates never set the exit code. `/task audit` starts from this map.
 Read it as a pointer to where to look, never as a verdict on the architecture. `/task constitution`
 also changes the gate configs (`.specnaut/size-limits.yml`, `.specnaut/boundaries.yml`,
-`.specnaut/ui.yml`), under a confirmation phrase of their own.
+`.specnaut/ui.yml`), which take no version bump.
 
 Refine the root `AGENTS.md` for your stack, then run `/task plan "<feature description>"` for your
 first feature.
@@ -312,15 +316,15 @@ expects.
 ```bash
 specnaut init my-project --backlog github
 specnaut init my-project --backlog gitlab
-specnaut init my-project --backlog local      # default
-specnaut init my-project --backlog cloud      # hosted Specnaut Cloud
+specnaut init my-project --backlog local      # Markdown files in the repository
+specnaut init my-project --backlog cloud      # hosted Specnaut Cloud (default)
 ```
 
-Four backends are supported: `local` (default), `github`, `gitlab`, and `cloud` — the hosted
-[Specnaut Cloud](https://app.specnaut.com) backend, which you connect to with `specnaut login` (see
-[Connect the CLI to Specnaut Cloud](#connect-the-cli-to-specnaut-cloud) below). See
-[Backlog as product source of truth](#4-backlog-as-product-source-of-truth) for what each one stores
-and how the PO agent talks to it.
+Four backends are supported: `cloud` (default), `local`, `github` and `gitlab`. `cloud` is the
+hosted [Specnaut Cloud](https://app.specnaut.com) backend, which you connect to with
+`specnaut login` (see [Connect the CLI to Specnaut Cloud](#connect-the-cli-to-specnaut-cloud)
+below). See [Backlog as product source of truth](#4-backlog-as-product-source-of-truth) for what
+each one stores and how the PO agent talks to it.
 
 #### Pre-fill the backlog config with `--backlog-url`
 
@@ -360,9 +364,9 @@ non-clobber invariant still holds: re-running `init` against a project with an e
 
 ### Connect the CLI to Specnaut Cloud
 
-[Specnaut Cloud](https://app.specnaut.com) is the optional **hosted backlog + remote-control
-backend**. To drive a project's backlog from the CLI against your Cloud account, scaffold with the
-`cloud` backend and then authenticate the machine — **`specnaut login`** is the one command to run:
+[Specnaut Cloud](https://app.specnaut.com) is the optional **hosted backlog backend**. To drive a
+project's backlog from the CLI against your Cloud account, scaffold with the `cloud` backend and
+then authenticate the machine — **`specnaut login`** is the one command to run:
 
 ```bash
 specnaut init my-project --backlog cloud   # scaffold against the cloud backend
@@ -426,8 +430,8 @@ when stdin is a TTY, and falls back to a numeric prompt — or the defaults — 
 
 ### Pick a versioning scheme
 
-`specnaut init` asks which scheme to use for the bundled `/ship tag` and `/ship release` commands.
-Two options:
+`specnaut init` asks which scheme to use for the bundled `/release tag` and `/release release`
+commands. Two options:
 
 - **SemVer** (`v1.2.3`) — recommended for libraries / SDKs whose consumers reason about breaking
   changes by version number.
@@ -471,10 +475,7 @@ specnaut init --here --force --reset-preserved  # forced refresh that overrides 
 specnaut reconcile --status       # list files pending post-upgrade reconciliation (JSON)
 specnaut reconcile <path> --accept-upstream  # take new template version (backs up local)
 specnaut reconcile <path> --accept-current   # keep local version (re-stamps lock SHA)
-specnaut verify-scripts           # check .specnaut/scripts/, and the config a branch controls, against
-                                  #   the base branch before resume, groom, the backlog verbs, audit,
-                                  #   review or merge run them
-                                  #   (read-only; exit 0 trusted, 1 untrusted, 3 no base)
+specnaut scan                     # map file, function and class sizes against the size limits
 specnaut login                    # connect the CLI to Specnaut Cloud (see "Connect the CLI to Specnaut Cloud")
 specnaut cloud orgs               # list your Cloud organizations
 specnaut cloud board              # show the linked project's board
@@ -486,21 +487,6 @@ specnaut --version                # print version
 specnaut --help                   # full usage
 ```
 
-`specnaut verify-scripts` is the gate the generated workflow runs before it executes a script of the
-tree: `resume`, `groom`, the backlog verbs and `audit` run it first, and `review` and `merge` run it
-in their own gate step. Before its final `VERDICT scripts …` line it prints one line per config
-input a branch controls (`workflow`, `size-limits`, `boundaries`, `backlog-config`, `linked-issue`
-and `gates`): `VERDICT <class> trusted`, or `VERDICT <class> untrusted <path> <reason>`. Trusted
-means the work tree holds the value the base branch's tip holds, so reading the tree reads the base.
-An untrusted line, or none, means the tree's value is never read and the verb takes the cautious
-reading instead: the merge mode is `manual`, a size or boundary check is reported as not run rather
-than passed, and no backlog script runs. Only `VERDICT scripts trusted` lets a verb run a script
-under `.specnaut/scripts/`; anything else runs none of them. It also prints `VERDICT instructions …`
-lines for the instruction files the agents load (an `AGENTS.md` or `CLAUDE.md`, a rule or an
-imported file). Unless they read `VERDICT instructions
-trusted`, `merge` does not land on its own:
-it shows what changed and asks once, and the landing script refuses until that answer is given.
-
 From inside an agent session, `/specnaut upgrade` runs the same round for you. It updates the binary
 when a newer release is published, then runs `specnaut upgrade` and reports what it rewrote, what it
 kept as customised, and what waits for `specnaut reconcile`. It checks the project with
@@ -508,31 +494,32 @@ kept as customised, and what waits for `specnaut reconcile`. It checks the proje
 without pushing. `--dry-run` shows the plan and changes nothing, and `--no-self-update` keeps the
 installed binary. It never runs `--force` unless you ask for it.
 
-### Ship: versioning and release notes
+### Release: versioning and release notes
 
-Every scaffolded project ships `/ship`, the third top-level skill. It owns going to production, and
-it is the only place release lives:
+Every scaffolded project ships `/release`, the third top-level skill (`/ship` before 10.0). It owns
+going to production, and it is the only place release lives. It takes `[tag|release|<version>]`,
+inspects the repository first, and asks only when the intent is ambiguous — `/release` with no
+argument publishes the release for an unreleased tag when one exists, and otherwise asks whether to
+tag only, tag and release, or release an existing tag:
 
-- **`/ship tag`** — creates an annotated git tag using the project's versioning scheme. Bumps
+- **`/release tag`** — creates an annotated git tag using the project's versioning scheme. Bumps
   automatically (latest tag → next). For SemVer, `--bump major|minor|patch` controls the direction
   (default `patch`); for date-based, the letter suffix increments. Pushes to `origin` if a remote is
   configured, else stays local. Pass `--no-push` to skip.
-- **`/ship release`** — generates **categorized release notes** for a tag (default: latest) covering
-  every commit since the previous tag. The output is the release-body Markdown, one section per
-  non-empty Conventional Commits bucket (Features / Bug Fixes / Performance / Refactors /
+- **`/release release`** — generates **categorized release notes** for a tag (default: latest)
+  covering every commit since the previous tag. The output is the release-body Markdown, one section
+  per non-empty Conventional Commits bucket (Features / Bug Fixes / Performance / Refactors /
   Documentation / Tests / Build & CI / Chores / Style / Other). Pipe the output into
   `gh release create` / `glab release create` to publish.
+- **`/release <version>`** — tags that version and publishes its release; when the tag already
+  exists without a release, it publishes the release for it.
 
-**If you are coming from an earlier version**, these were `/specnaut tag-version` and
-`/specnaut release-version`. Both halves of the name changed — the owning skill _and_ the verb — so
-swapping only the prefix gives you `/ship tag-version`, which nothing answers to. The new names are
-`/ship tag` and `/ship release`.
-
-Projects scaffolded before the split get `/ship` by running `specnaut upgrade`; there is nothing to
-move by hand, and a customised phase document travels to its new address rather than being left
-behind at the old one. **The scripts do not move**: they stay at
-`.specnaut/scripts/release/{tag,release}.sh`, the same path across every harness, so anything of
-yours that calls them directly keeps working.
+**If you are coming from an earlier version**, these were `/ship tag` and `/ship release` before
+10.0, and `/specnaut tag-version` and `/specnaut release-version` before that. `specnaut upgrade`
+moves the skill from `skills/ship/` to `skills/release/` and an addendum from
+`.specnaut/addenda/ship/` to `.specnaut/addenda/release/`; a customised copy moves too and is named
+in the report. **The scripts do not move**: they stay at `.specnaut/scripts/release/`, the same path
+across every harness, so anything of yours that calls them directly keeps working.
 
 For **GitHub**-hosted projects, the bundled `release-github.sh` wrapper is the one-command path:
 
@@ -675,13 +662,15 @@ that one word covers the merge, the push and the close. For a single run, `--man
 before merging" in your request does the same. A value that cannot be read (a typo) counts as
 `manual`, so a broken setting never pushes.
 
-**The hold is enforced, not only asked for.** Under `merge: manual` in the file, a hook holds every
-merge into, and push of, the base branch until your own prompt in that turn says `merge` or
-`/task merge`. A plain "yes", a `merge` from an earlier turn, a click on a permission prompt, or an
-edit to `workflow.yml` or to the landing scripts does not release it. `land-feature.sh` and
-`remove-spec.sh` also hold themselves (exit 13, naming what releases them), so a renamed copy or
-another spelling of the command is held too. After a `cd` into another project, the hold reads that
-project's mode as well as yours, and keeps the stricter one.
+A branch does not choose its own mode: one that changes `.specnaut/workflow.yml` is `manual` for
+that run, and a dirty tree is never `auto`.
+
+**Changed agent instructions are always shown.** In either mode, before any bundled script runs,
+`merge` lists the files the branch changed that agents and the harness read — skills, agents, hooks,
+harness settings, `.specnaut/` (beyond the feature's own record), `AGENTS.md`, `CLAUDE.md`,
+`docs/constitution.md` — shows their diff, and asks once whether to land it. A no stops on the
+branch with nothing landed. A branch that changes `.specnaut/gates.yml`, `size-limits.yml` or
+`boundaries.yml` is shown and asked about the same way before the branch's copy runs.
 
 `/task merge --pr` delivers through a pull request instead of a local merge in either mode.
 
@@ -740,8 +729,8 @@ originating backlog issue in `.specnaut/feature.json` and move its card to In pr
 ```
 
 `/task merge` closes it once the work is pushed, without asking: the push was the authorisation. The
-phase is a sequence of bundled scripts, each with a documented exit table the agent maps line by
-line:
+phase runs a few bundled scripts, each with a documented exit table the agent maps line by line, and
+the backend's own commands from the `/task` skill's `backlog.md`:
 
 - `epic-status.sh` reads the branch's `Epic:` trailers and tells a standalone feature (squashed by
   scope) from an epic (one commit per child, kept);
@@ -749,10 +738,9 @@ line:
   still reads one commit per child;
 - `land-feature.sh` checks the tree is clean and the branch contains `origin/<base>`, fast-forwards
   the base, pushes it, deletes the branch and verifies `HEAD` is the base;
-- `cascade-check.sh` (github / gitlab) refuses the close while a sub-issue is still open; the
-  `product-owner` agent then posts a close comment naming the merged range and closes the issue;
-- `close-shipped.sh` confirms each issue is closed, moves its card to Done, and reconciles the whole
-  board once;
+- the close runs the backend's **open children** command first and refuses while a sub-task is still
+  open; otherwise it posts a close comment naming the merged range (GitHub, GitLab), closes the
+  issue and moves its card to Done — children first, the epic last;
 - `remove-spec.sh` removes the feature's spec directory and pushes the removal.
 
 The board stays in sync with `main` instead of drifting. `--no-close` merges and pushes but leaves
@@ -760,18 +748,16 @@ the item open, for a feature delivered across several branches. `--issue` is opt
 without the field skip the close.
 
 `/task` starts no new work, and lands no other branch, while an earlier landing is unsettled.
-`plan`, `implement` (where it creates the branch), `merge` and `resume` first run an intake gate,
-`wip-audit.sh --gate`, and stop on anything but `gate clear`, quoting its lines. A landing is
-unsettled while either holds:
+`plan`, `implement` (where it creates the branch), `merge` and `resume` first run an intake gate:
+two offline git reads, and a stop that names the `/task resume <n>` to run. A landing is unsettled
+while either holds:
 
 - the local base holds commits `origin/<base>` lacks — an unfinished push;
 - the published base still tracks `.specnaut/feature.json` with an issue number. Removing that file
   is the closeout's last step, so while it is there the closeout has not finished. Running
   `/task resume <n>` finishes it: it closes, moves and pushes what the earlier run left. After a
   pull request opened with `/task merge --pr` lands, `/task resume <n>` is how the item is closed
-  out;
-- after upgrading, a base that kept a `feature.json` from a landing before the gate existed blocks
-  once, until `/task resume <n>` settles it or the stale file is removed in its own commit.
+  out.
 
 #### Running a single phase
 
@@ -804,27 +790,20 @@ coordinating agent sits in between. Only a CRITICAL or HIGH finding sends the wo
 is `implement → review → fix → re-review`, also automatic — while MEDIUM and LOW go to the backlog
 and the branch ships.
 
-#### Impact-aware quality gates
+#### Quality gates
 
-`run-gate.sh <fast|full>` runs every command `.specnaut/gates.yml` declares. In a repository of
-several workspaces, a project can opt in to running only what a change can affect: it writes
-`.specnaut/impact.json` and an adapter of its own that reports owners and their dependencies, then
-calls `run-gate.sh <tier> --base <rev>`, or `--refs-stdin` from a pre-push hook. Specnaut ships no
-graph and names no build tool.
+`.specnaut/gates.yml` is the project's list of gate commands, in two tiers: `fast_gate` and
+`full_gate`, one shell command per line. The agent reads the file and runs each command itself,
+verbatim, from the repository root; Specnaut names no tool and ships no gate runner.
 
-A change runs the scoped commands of its owner and of that owner's reverse dependents, with the
-owners in `SPECNAUT_AFFECTED_OWNERS`. A gate command with no entry under `checks` always runs. With
-no declaration on either side the flag changes nothing, and bare `run-gate.sh <tier>` never reads
-the declaration: it is the manual full override.
+| Moment                                        | What runs                                         |
+| :-------------------------------------------- | :------------------------------------------------ |
+| after each epic child's commit                | `fast_gate`: static checks only                   |
+| `review`, on the frozen tree                  | `fast_gate`, then the test command, once per item |
+| `merge`, once before landing, never per child | `full_gate`                                       |
 
-Uncertainty widens to the whole tier and names its cause on a `fallback:` line: an unowned path, a
-path listed in `full_on`, a gitlink, symlink or type change, a changed declaration, adapter file,
-`gates.yml` or `.specnaut/scripts/`, a failing adapter, a jq that is absent or too old, or a base
-that cannot be resolved. Behind a flag, exit 3 refuses a candidate that is dirty, moved during the
-run, or pushed as several trees, and exit 4 means nothing was checked: a skip is never a pass. On
-exit 4 with a `removed:` line other than `none`, stop and name what left the tier, because a bare
-run of an empty tier passes. A pass whose `scope:` line is not `full` is not the full gate, and is
-reported as what it was. The flags need jq 1.6 on the Bash twin and PowerShell 7.4 on the other.
+A non-zero exit fails the tier and stops it. An empty or missing list is not a failure, and never a
+pass. Gates run as plain commands: the sandbox your harness provides is the one that applies.
 
 ### 3. Developer agent doctrine
 
@@ -867,57 +846,57 @@ idiomatic format for the language.
 
 ### 4. Backlog as product source of truth
 
-A Product Owner agent gates every mutation, and supports three backends:
+A Product Owner agent decides every mutation, and the session applies it. The product owner reads
+issue text and holds no shell; it returns a plan — one line per create, edit, comment, move,
+classify, label, close or link — and the session applies that plan line by line with the exact
+commands the `/task` skill's `backlog.md` names for the project's backend: `gh`, `glab`, a file
+edit, or `request.sh` on Specnaut Cloud. Every title, body and comment is written to a file and
+passed through `secret-scan.sh` before it is sent. Besides that scan, four small scripts remain
+where prose cannot be exact: `read-items.sh` with the backend's `item-record.sh` (tracker text
+reaches the product owner as data, never as instructions), `set-status.sh` on GitHub (a
+single-select option set by name) and `request.sh` on Cloud (the token never on a command line).
+Four backends are supported:
 
-- **Local Markdown** (`--backlog local`, default) — index at `.specnaut/backlog.md`, task files at
-  `.specnaut/backlog/NNN-slug.md` (typed frontmatter: id, title, category, priority, complexity,
-  status, parent, depends_on, spec, tags, created). Sub-tasks reference their parent via
+- **Specnaut Cloud** (`--backlog cloud`, default) — the hosted backlog; see
+  [Connect the CLI to Specnaut Cloud](#connect-the-cli-to-specnaut-cloud).
+- **Local Markdown** (`--backlog local`) — index at `.specnaut/backlog.md`, task files at
+  `.specnaut/backlog/NNN-slug.md` with typed frontmatter. Sub-tasks reference their parent via
   `parent: "#NNN"`.
-- **GitHub Issues + Projects** (`--backlog github`) — the agent talks directly to the backend via
-  `gh` CLI; epics use the native sub-issues API. Read paths use
-  `gh issue list/view --json
-  projectItems` (REST-ish CLI projection of Project V2 fields, ~1–2
-  GraphQL points per call), and raw `gh api graphql` is reserved for the one operation with no CLI
-  equivalent (`gh project
-  item-edit`'s underlying `updateProjectV2ItemFieldValue` mutation). Keeps
-  backlog grooming under the shared 5,000-points-per-hour GitHub API quota. No local mirror, no sync
-  command — the remote is the source of truth.
-- **GitLab Issues** (`--backlog gitlab`) — the agent talks to GitLab via `glab` CLI. Status is
-  tracked via scoped `Status::*` labels rather than a native column field; sub-tasks use a
-  `parent::#NNN` scoped label (Free-tier compatible — native GitLab Epics are Premium-only).
-  Otherwise the model mirrors the GitHub backend (no local mirror, no sync command).
+- **GitHub Issues + Projects** (`--backlog github`) — `gh` against the repository and its Project;
+  epics use the native sub-issues API. No local mirror, no sync command — the remote is the source
+  of truth.
+- **GitLab Issues** (`--backlog gitlab`) — `glab` against the project. Status is tracked via scoped
+  `Status::*` labels rather than a native column field; sub-tasks use a `parent::#NNN` scoped label
+  (Free-tier compatible — native GitLab Epics are Premium-only). Otherwise the model mirrors the
+  GitHub backend (no local mirror, no sync command).
 
 The user picks one backend per project. The chosen backend is recorded in `.specnaut/installed.lock`
 so the PO knows which one to use without auto-detection.
 
-**Semantic label bootstrap.** For GitHub and GitLab backends, `specnaut init` scaffolds
-`.specnaut/scripts/backlog/ensure-labels.sh`. Run it once to seed seven canonical labels —
-`security`, `refactor`, `docs`, `tech-debt`, `dx`, `performance`, `dependency` — into the remote
-repo. Idempotent; never edits or deletes existing labels. The GitHub default `bug` label is verified
-but never re-created. The full reference lives in `.specnaut/LABELS.md` next to the install —
-including a guidance note for local backend users on tagging via task-file frontmatter.
+**Semantic labels.** `.specnaut/LABELS.md` lists seven canonical labels — `security`, `refactor`,
+`docs`, `tech-debt`, `dx`, `performance`, `dependency` — and the `gh label create` /
+`glab label
+create` command that seeds each missing one on GitHub or GitLab, never editing or
+deleting an existing label. GitHub ships `bug` by default. On the local backend, tags live in
+task-file frontmatter.
 
 **Grooming ends with a promotion.** `/task groom` moves each groomed item from the board's intake
 column to its ready column (default `Backlog` → `Ready`), so the next run skips it by column alone;
-only open scope decisions keep an item in intake. On GitHub the columns are read from the board once
-per run (`groom-columns.sh`). When the board has no matching column, the run asks once — an existing
-column, add the missing one, or groom without promoting — and records the answer in
-`.specnaut/backlog-config.yml` (`intake_column` / `ready_column`), so it is never asked again. A
-move that fails is listed in the groom report.
+only open scope decisions keep an item in intake. The columns are resolved from the board once per
+run. When the board has no matching column, the run asks once — an existing column, add the missing
+one, or groom without promoting — and records the answer in `.specnaut/backlog-config.yml`
+(`intake_column` / `ready_column`), so it is never asked again. A move that fails is listed in the
+groom report.
 
 **Mandatory classification — every groomed item is sized, prioritised, typed, and labelled.** The PO
 classifies every item it creates or clarifies along four axes — Size, Priority, Issue Type (`Task` /
 `Bug` / `Feature`), and at least one label — before the item is done; classification is a gate, not
-optional polish. On a GitHub project with native `Priority` / `Size` single-select fields and native
-Issue Types, the bundled
-`.specnaut/scripts/backlog/set-field.sh <issue> <Priority|Size|IssueType> <value>` writes each to
-its native field or type — and the PO **never** also applies a `priority:*` / `size:*` / `type:*`
-label on an item that already carries the native value. Labels are a strict fallback for projects or
-orgs without the native field/type; they are not a peer signal. `set-field.sh` exit codes tell the
-caller which path applies: `0` = set, `10` = field/type absent (fall back to label), `11` = value
-unrecognised, `12` = issue not on the project / not in the repo. `detect-fields.sh` (run once per
-groom) emits the field/option IDs into env vars for case-insensitive matching. On GitLab the four
-axes are scoped labels via `glab`; on the local Markdown backend they live in task-file frontmatter.
+optional polish. On a GitHub project with native `Priority` / `Size` single-select fields,
+`set-status.sh <issue> <value> --field <Priority|Size>` writes each to its native field, and the
+Issue Type is set through the issues API. Only when the project has no such field does the
+`priority:*` / `size:*` label stand in — never both: labels are a strict fallback, not a peer
+signal. On GitLab the axes are scoped labels (`priority::`, `size::`, `type::`); on the local
+Markdown backend size and priority live in task-file frontmatter.
 
 **Bounded context (soft fifth axis)** — a `domain:<context>` label (e.g. `domain:checkout`) is
 optional on mono-domain projects but the `## Domain Model` block in every `/task brief` output is
@@ -946,24 +925,10 @@ close while any child is still open.
 | github  | Native sub-issues API — children render automatically under the parent's "Sub-issues progress" field on Project V2 |
 | gitlab  | Scoped label `parent::#NNN` on the child (Free-tier compatible)                                                    |
 
-Create a child on any backend with the bundled `add.sh --parent <num>` flag — the script writes the
-link, attaches to the project/board, and refuses (exit 3) when the named parent doesn't exist:
-
-```bash
-.specnaut/scripts/backlog/add.sh "Child title" "Child body" "" --parent 42
-```
-
-The bundled `cascade-check.sh <num>` (github + gitlab) is the close gate — exits 11 with the open
-children listed when close is unsafe, exits 12 (informational) when the parent is already closed so
-callers don't issue a redundant `close` and 422, exits 3 when the parent doesn't exist, exits 0 when
-all children are closed. The PO runs it before `gh issue close` / `glab issue close`. The local
-backend uses an inline `grep` equivalent.
-
-A companion `propagate-parent-status.sh` keeps the parent's board column honest as children move: a
-child entering **In progress** or **In review** promotes a stalled parent (Backlog or Ready → In
-progress), and once every child reaches **Done** the parent rolls up to Done. A child moving to
-**Ready** is deliberately a no-op — Ready means groomed-and-waiting, not active work, so it must not
-promote the parent.
+A child is a `create` line with a `parent`, or a `link` line, in the product owner's plan; the
+session writes the link with the backend's command. Every **close** runs the backend's **open
+children** command first — `gh api …/sub_issues`, a `glab` query on the `parent::` label, a `grep`
+of the local frontmatter — and refuses while any child is open. Children close before their epic.
 
 The Product Owner agent **proactively** proposes epic decomposition during `/task add` and during
 grooming whenever a request crosses ≥2 subsystems, has more than 5 acceptance-criteria bullets, or
@@ -983,8 +948,8 @@ marketplace:
 
 The plugin gives any Claude Code user instant access to the full Specnaut slash-command suite and
 sub-agents — no binary, no `specnaut init` required. The plugin assets (the three top-level skills —
-`task` with its backlog and phase docs, audit included, `specnaut` and `ship` — the contract skills
-they load, and the sub-agents, the audit seats `architect-expert`, `security-expert`,
+`task` with its backlog and phase docs, audit included, `specnaut` and `release` — the contract
+skills they load, and the sub-agents, the audit seats `architect-expert`, `security-expert`,
 `performance-expert`, `accessibility-expert` and `dependency-expert` among them) are namespaced
 under `/specnaut-plugin:*` (`/specnaut-plugin:task plan`) so they coexist with project-local copies
 without collision.
@@ -1124,14 +1089,14 @@ component library. `DESIGN.md` is not scaffolded by `specnaut init`; it appears 
 
 ### Agent adoption
 
-Every `feat:` PR body must include an `## Agent adoption` section with a `` ```prompt `` fenced
-block. The release pipeline extracts these into a structured `### Adoption guide` block on the
-GitHub Release; `specnaut-guide review-upgrade` plays them back in the user's project after
+Every `feat:` commit must carry an `## Agent adoption` section with a `` ```prompt `` fenced block
+in its commit body. The release pipeline extracts these into a structured `### Adoption guide` block
+on the GitHub Release; `specnaut-guide review-upgrade` plays them back in the user's project after
 `specnaut upgrade`.
 
 See the
 [CONTRIBUTING guide](https://github.com/specnaut/specnaut-cli/blob/main/CONTRIBUTING.md#agent-adoption)
-for the convention and examples. The CI workflow `pr_adoption_lint.yml` in the CLI repo enforces
+for the convention and examples. The CI workflow `adoption_lint.yml` in the CLI repo enforces
 presence.
 
 ### Release notes shape
@@ -1140,13 +1105,13 @@ GitHub Releases bodies are auto-generated by `scripts/gen-changelog.ts` and foll
 
 1. `### Features` — `feat:` commits, one bullet per commit.
 2. `### Bug fixes` — `fix:` commits.
-3. `### Adoption guide` — one block per `feat:` PR that has a `## Agent adoption` section in its PR
-   body. Format:
+3. `### Adoption guide` — one block per `feat:` commit that has a `## Agent adoption` section in its
+   commit body. Format:
 
 ````
 **#NNN — Feature title**
 
-<prose paragraph from the PR body>
+<prose paragraph from the commit body>
 
 ```prompt
 <ready-to-paste adoption prompt>
@@ -1158,7 +1123,7 @@ Consumed by `specnaut-guide review-upgrade` (Phase 4 of the upgrade adoption flo
 4. `### Internal / chores` — `chore:` / `refactor:` / `docs:` / `test:` etc., collapsed under a
    `<details>` block.
 
-If a `feat:` PR is merged without `## Agent adoption`, `gen-changelog.ts` emits a stderr warning
+If a `feat:` commit lands without `## Agent adoption`, `gen-changelog.ts` emits a stderr warning
 during the release workflow. The release still ships; the missing entry can be amended manually in
 the GitHub Release body.
 
@@ -1167,67 +1132,51 @@ the GitHub Release body.
 `specnaut upgrade` updates templates in place and prints a handoff line inviting the user to review
 what changed via the `specnaut-guide` agent.
 
-### Changed in 7.3
+### Changed in 10.0
 
-Run `specnaut upgrade`. The full notes are in
+10.0 keeps the Markdown Specnaut writes for your harness, `init`, `upgrade`, `scan`, `self-update`,
+the Cloud client and the four backlog backends, and removes the enforcement machinery around them.
+Run `specnaut upgrade` once. The full notes are in
 [`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) in the CLI
-repository, under "7.2.x → 7.3.0".
+repository, under "9.x → 10.0.0".
 
-- **The constitution moves to `docs/constitution.md`**, byte for byte — see
-  [The constitution](#the-constitution-docsconstitutionmd). Upgrade refuses the move, and leaves
-  both files as they are, when both exist and differ, when the old file is a link, or when it is not
-  UTF-8: resolve it by hand, then upgrade again. `upgrade --dry-run` prints the move without making
-  it. `.specnaut/templates/constitution-template.md` is retired: an untouched copy is removed, an
-  edited one kept with a warning.
-- **Nine agents, down from fifteen.** `review-coordinator`, `test-reviewer`, `workflow-manager`,
-  `qa-tester` and `devops-sre` are gone, and with them the handoff, QA-report and alert-triage
-  contracts. Review dispatches its seats from your session, `code-reviewer` carries the test
-  checklist, and `ui-ux-designer` is the `/design` skill. `upgrade` names the successor of every
-  retired agent a file of yours still mentions, and removes nothing you wrote.
-- **Plans are briefs, and `tasks` is part of `implement`.** An addendum you wrote for `tasks` is
-  carried to `implement` by `upgrade`.
-- **`merge: manual` holds harder** — see
+- **Removed commands.** `specnaut gate`, `specnaut review`, `specnaut sandbox`,
+  `specnaut verify-scripts`, `specnaut record-approvals` and `specnaut record-checkout` are gone and
+  answer as unknown commands. A decision the agent needs from you is asked in the session; an
+  outside contribution is reviewed with your harness and your forge; gates run as plain commands
+  under the sandbox your harness provides. `upgrade` removes the hooks these commands used and
+  reports `.specnaut/approved-skills.txt` as no longer read.
+- **Specnaut Cloud keeps its backlog and specs.** Its remote-control gates are gone: the `remote:`
+  block of a Cloud `backlog-config.yml` and `SPECNAUT_REMOTE` are no longer read, so delete the
+  block if you wrote one.
+- **No PowerShell copies.** The bundled scripts are bash only, under `.specnaut/scripts/bash/`; on
+  Windows run them from Git Bash or WSL. `upgrade` deletes the copies you never edited and lists the
+  ones you did.
+- **No gate runner.** The agent reads `.specnaut/gates.yml` and runs each command itself — see
+  [Quality gates](#quality-gates). `.specnaut/impact.json` and the `toolchain:` key of `gates.yml`
+  are no longer read: delete both. The size ratchet and the boundary check stay.
+- **The merge shows changed agent instructions.** The untrusted-branch review and the helper-script
+  check are gone; in their place `merge` shows the diff of any changed skill, agent, hook, harness
+  setting, `.specnaut/` file, `AGENTS.md` or `CLAUDE.md`, and asks once — see
   [Keeping a human on the merge](#keeping-a-human-on-the-merge).
-- **Codex: trust the hooks again.** The hooks changed, so Codex runs none of them until you open
-  Codex in the project, run `/hooks`, and trust Specnaut's hooks; `upgrade` prints the list.
-- **Skill overlays are gone.** The `alias_of` and `overlays` frontmatter fields and the alias
-  example no longer exist; a skill under your harness's `skills/` directory is simply a skill.
+- **`/ship` is `/release`**, because Claude Code's built-in `/ship` shadows it — see
+  [Release: versioning and release notes](#release-versioning-and-release-notes).
+- **The backlog runs from `backlog.md`.** The per-operation backlog scripts are gone; the `/task`
+  skill's `backlog.md` names the command for every operation on each backend — see
+  [Backlog as product source of truth](#4-backlog-as-product-source-of-truth). `upgrade` deletes the
+  copies you never edited and keeps the ones you did. `create-new-feature.sh` takes the epic as
+  `--epic <id>` and no longer moves the card.
+- **GitLab `project_id` is a path.** `group/project`, never the numeric id, which is now refused.
 
-### Moved in 7.2: `/board` and the pipeline are now `/task`
+### Upgrading a project older than 9.0
 
-`/board` and the pipeline verbs of `/specnaut` are regrouped into `/task`, and `/specnaut` keeps the
-framework only (`doc`, `list`, `upgrade`) — the mapping is in
-[The three top-level skills](#the-three-top-level-skills). `specnaut upgrade` carries an edited
-phase document to its new address under `task/`, moves an addendum from
-`.specnaut/addenda/specnaut/<verb>.md` to `.specnaut/addenda/task/<verb>.md`, and moves the audit
-scope script to `.specnaut/scripts/audit/collect-audit-scope.sh`. Saved prompts, your own skills and
-the `AGENTS.md` prose that name `/board`, `/specnaut plan` or an `*-audit` skill are yours to
-update. The full list, including what happens to retired skills you edited, is in
-[`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) in the CLI
-repository.
-
-### Upgrading from 1.x to 2.x
-
-**2.0.0 is a breaking release.** The canonical migration guide is
-[`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) in the CLI
-repository — read it before running `specnaut upgrade` on a project scaffolded with 1.x. It is kept
-there rather than duplicated here so the two cannot drift apart.
-
-What changes, at a glance:
-
-| Before                                                 | After                                                 |
-| :----------------------------------------------------- | :---------------------------------------------------- |
-| 9 chainable phases                                     | **5** — `plan → tasks → implement → review → merge`   |
-| 5 chain flags                                          | **1** — `--manual`                                    |
-| up to 8 files per feature                              | **2** — `plan.md` + `tasks.md`                        |
-| stops whenever clarification is needed, then pre-merge | **exactly 2** — end of `plan`, and the review verdict |
-
-`brainstorm`, `specify`, `clarify`, `analyze`, `checklist` and `list-skills` no longer exist; an old
-phase name prints the phase index and stops. `analyze` was **replaced, not dropped** — with a single
-planning document there are no artefacts left to hold in agreement, so its successor is a binding
-decision table plus architecture and security audits run against the plan _before any code exists_.
-
-Your existing spec directories are left on disk untouched. Nothing migrates them.
+`specnaut upgrade` upgrades from 9.0.0 or later only. A project an older release wrote is refused
+before anything is written: install a 9.x release, run `specnaut upgrade`, then upgrade again with
+the current one. The migrations of older layouts — the constitution's move to
+`docs/constitution.md`, the regrouping of `/board` and the pipeline under `/task`, the 2.0 phase
+reduction — run in that 9.x step, and
+[`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) keeps the notes
+for each of them.
 
 ### Files written
 

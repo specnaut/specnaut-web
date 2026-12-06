@@ -56,7 +56,9 @@ From the repository root:
 
 - **`.specnaut/installed.lock` exists** — Specnaut is already set up here. Never run `specnaut init`
   on it. Make sure the binary is installed (step 3), then run `specnaut upgrade --dry-run`, show the
-  user its plan, and run `specnaut upgrade` only on their yes. Then go to step 5.
+  user its plan, and run `specnaut upgrade` only on their yes. Then go to step 5. If it refuses
+  because a release older than 9.0 wrote the project, stop and show the user its message: such a
+  project is upgraded with a 9.x release first, and that is the user's call, not this run's.
 - **A `specnaut` binary is on `PATH`** (`command -v specnaut`) — run `specnaut --version` and report
   it, with v__SPECNAUT_VERSION__ as the latest release. Reinstall it (step 3) only if the user says
   yes; otherwise go to step 4.
