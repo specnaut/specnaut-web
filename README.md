@@ -25,7 +25,6 @@ docs/
 │   ├── theme.js                 # the footer theme toggle, shared
 │   ├── landing.js               # the landing's copy buttons and harness rotator
 │   └── assets/                  # og-card + agent sprites
-├── api/gates.md                 # feature reference
 ├── ops/hosting.md               # how specnaut.com is served + crawler access
 └── cloud-credentials.md
 scripts/build-docs.ts            # the static-site builder (Deno + @deno/gfm)
