@@ -14,10 +14,13 @@ on:
 # Every action is pinned by commit SHA, its release tag in the comment, and
 # Deno by exact version (tests/pages_workflow_test.ts): a moving tag would let
 # an upstream release change what this deploy runs with no commit here.
+# Dependabot (.github/dependabot.yml) proposes the pin updates.
+#
+# Read-only by default. The Pages write token lives in the deploy job alone,
+# which runs nothing but actions/deploy-pages: the build job runs this repo's
+# own scripts and the release notes they fetch, and never holds it.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Allow only one concurrent deployment, skipping queued runs between an
 # in-progress run and the latest queued. Don't cancel an in-flight production
@@ -27,14 +30,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
+      # A persisted token would sit in .git/config for every later step to read.
       - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Setup Deno
         uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
@@ -76,14 +81,26 @@ jobs:
       - name: Check public links in the built site
         run: deno task docs:links
 
-      - name: Setup Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-
+      # No actions/configure-pages step: it reads the Pages site through the
+      # API, which needs a Pages permission this job does not hold, and nothing
+      # here reads its outputs.
       - name: Upload artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: "docs-dist"
 
+  # Runs only when every check and the build succeeded, so a failing check
+  # leaves the last deploy online.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

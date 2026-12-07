@@ -1,0 +1,8 @@
+# Proposes updates to the actions pinned by commit SHA in .github/workflows/:
+# Dependabot keeps the SHA pin and rewrites the version comment beside it.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

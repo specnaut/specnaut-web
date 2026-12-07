@@ -59,8 +59,10 @@ instead, so the previous deploy stays online.
 on every push to `main`, on manual dispatch, and on a daily schedule (so a new CLI release is
 reflected without a push here). Before publishing, `deno task docs:links` runs the public-links rule
 over `docs-dist/`: a link into a repository of the organisation that is not on its public allow-list
-fails the deploy. The custom domain `specnaut.com` is served from the `CNAME` file the build emits
-into the artifact.
+fails the deploy. The checks and the build run in a `build` job that holds a read-only token; a
+separate `deploy` job, which needs `build`, alone holds the Pages write token and runs nothing but
+`actions/deploy-pages`. Dependabot proposes updates to the SHA-pinned actions. The custom domain
+`specnaut.com` is served from the `CNAME` file the build emits into the artifact.
 
 ## Design system
 
