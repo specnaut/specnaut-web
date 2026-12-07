@@ -91,6 +91,25 @@ const SPELLINGS = [
   (repo: string) => `<a href="https://github.com/${ORG}&#47;${repo}">`,
   (repo: string) => `<a href="https://github.com/${ORG}&#x2F;${repo}">`,
   (repo: string) => `<a href="https://github.com/${ORG}&sol;${repo}">`,
+  (repo: string) => `<a href="https://github.com/${ORG}&#47${repo}">`,
+  (repo: string) => `<a href="https://github.com/${ORG}&#x2F${repo}">`,
+  (repo: string) => `"https:\\u002F\\u002Fgithub.com\\u002F${ORG}\\u002F${repo}"`,
+  (repo: string) => `"https:\\x2F\\x2Fgithub.com\\x2F${ORG}\\x2F${repo}"`,
+  // A backslash, which a browser reads as a slash in a web address.
+  (repo: string) => `https:\\\\github.com\\${ORG}\\${repo}`,
+  (repo: string) => `https://github.com/${ORG}&#92;${repo}`,
+  (repo: string) => `https://github.com/${ORG}&bsol;${repo}`,
+  (repo: string) => `https://github.com/${ORG}&#x5c;${repo}`,
+  // Relative links, which GitHub resolves against github.com in a release body.
+  (repo: string) => `[notes](/${ORG}/${repo})`,
+  (repo: string) => `<a href="/${ORG}/${repo}">`,
+  (repo: string) => `[notes](../../${ORG}/${repo})`,
+  // A path before the organisation, or a port, in a web address written without its scheme.
+  (repo: string) => `img.shields.io/github/v/release/${ORG}/${repo}`,
+  (repo: string) => `cdn.jsdelivr.net/gh/${ORG}/${repo}`,
+  (repo: string) => `github.com:443/${ORG}/${repo}`,
+  // A local parent's name inside a web address is a path segment like any other.
+  (repo: string) => `https://cdn.example.test/skills/${ORG}/${repo}`,
 ];
 
 for (const spell of SPELLINGS) {
@@ -124,9 +143,17 @@ Deno.test("a file path through a directory named after the organisation is not a
   assertEquals(refusedLinks(`Read .claude/skills/${ORG}/phases/merge.md first.`), []);
   assertEquals(refusedLinks(`list it in \`.specnaut/addenda/${ORG}/issue.md\``), []);
   assertEquals(refusedLinks(`Never remove a file under \`<git dir>/${ORG}/review-lock/\`.`), []);
+  assertEquals(refusedLinks(`under <code>&lt;git dir&gt;/${ORG}/review-lock/</code>`), []);
 });
 
 Deno.test("a Markdown file named after the organisation's directory is not a repository", () => {
   assertEquals(refusedLinks(`If it names a customised ${ORG}/SKILL.md, tell the user.`), []);
   assertEquals(refusedLinks(`a phase an upgrade renamed (\`${ORG}/tag-version.md\`)`), []);
+  assertEquals(refusedLinks(`renamed <code>${ORG}/tag-version.md</code>`), []);
+});
+
+Deno.test("a repository name ending in .md is refused where it is a link", () => {
+  assertEquals(refusedLinks(`https://github.com/${ORG}/notes.md`).length, 1);
+  assertEquals(refusedLinks(`git@github.com:${ORG}/notes.md`).length, 1);
+  assertEquals(refusedLinks(`[notes](/${ORG}/notes.md)`).length, 1);
 });

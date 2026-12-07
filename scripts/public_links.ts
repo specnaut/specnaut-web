@@ -19,19 +19,21 @@ const PUBLIC_REPOSITORIES = new Set([
 ]);
 
 /**
- * What may stand right before `specnaut/`. Anything that is not part of a path — the start, a
- * space, a quote, a colon, `=` — and gh's attached `-R`. After a slash, the release notes name the
- * CLI's own files (`.claude/skills/specnaut/…`), so a slash counts only where it leads to a
- * repository: inside a URL (after its `//`), after a host (`github.com/`, scheme or not), or after
- * the REST path `repos/`. Each is checked against the line it sits on, never past a space or quote.
+ * What may stand right before `specnaut/`: anything that is not part of a name — the start, a
+ * space, a quote, a colon, a slash — and gh's attached `-R`. A slash counts by default, since a
+ * root-relative or `../` link in a release body resolves against github.com.
  */
-const BEFORE = [
-  String.raw`^|[^\w./-]`,
-  String.raw`-R`,
-  String.raw`\/\/(?:[^\s"'\x60<>]*\/)?`,
-  String.raw`(?:^|[^\w.-])[\w-]+(?:\.[\w-]+)+\/`,
-  String.raw`(?:^|[^\w.-])repos\/`,
-].join("|");
+const BEFORE = String.raw`^|[^\w.-]|-R`;
+
+/**
+ * The local directories the CLI's release notes name files under, which are not links:
+ * `.claude/skills/specnaut/…`, `.specnaut/addenda/specnaut/…`, and `<git dir>/specnaut/…`, which
+ * the rendered changelog HTML-escapes. Exempt only outside a web address (no `//` earlier on the
+ * token). The list is closed on purpose: a new path form fails the deploy loudly, where an open
+ * rule would let a new link form pass silently.
+ */
+const LOCAL_PARENT = String.raw`(?<!\/\/[^\s"'\x60<>]*)` +
+  String.raw`(?:(?<![\w.-])(?:\.[\w-]+|skills|addenda)|(?:<|&lt;)git dir(?:>|&gt;))\/`;
 
 /**
  * A repository of the organisation, wherever `specnaut/<repo>` stands as a path segment, in any
@@ -43,16 +45,18 @@ const BEFORE = [
  * group 2 is the repository, or the tap.
  */
 const ORG_LINK = new RegExp(
-  `(?<=${BEFORE})` +
+  `(?<=${BEFORE})(?<!${LOCAL_PARENT})` +
     String.raw`(brew\s+(?:tap|install)\s+)?specnaut(?:\.github\.io)?\/([A-Za-z0-9_.-]+)`,
   "gi",
 );
 
 /**
- * A slash spelled some other way: percent-encoded in a URL, escaped in JSON, or an HTML character
- * reference. Decoded before matching, so an encoded link cannot hide its repository.
+ * A slash spelled some other way: percent-encoded in a URL, escaped in JSON or a script, an HTML
+ * character reference with or without its `;`, or a backslash, which a browser reads as a slash in
+ * a web address. Decoded before matching, so an encoded link cannot hide its repository.
  */
-const ENCODED_SLASH = /%2F|\\\/|&#0*47;|&#x0*2F;|&sol;/gi;
+const ENCODED_SLASH =
+  /%2F|\\\/|\\u002F|\\x2F|&#0*47(?!\d);?|&#x0*2F(?![\da-f]);?|&sol;|\\|&#0*92(?!\d);?|&#x0*5C(?![\da-f]);?|&bsol;/gi;
 
 /**
  * The repository a match names. A full stop ending the sentence is not part of the name. Homebrew
@@ -65,16 +69,24 @@ function repositoryOf([, brew, name]: RegExpMatchArray): string {
 }
 
 /**
- * A Markdown file in a directory named `specnaut` (`specnaut/SKILL.md`), not a repository: the
- * organisation names no repository `*.md`, and the release notes name such files in prose.
+ * A Markdown file in a directory named `specnaut` (`specnaut/SKILL.md`), named in prose, not a
+ * repository. Only where nothing before it makes it a link — a space, a quote, a backtick, a
+ * bracket, a tag — so `github.com/specnaut/<name>.md` is still refused.
  */
 const MARKDOWN_FILE = /\.md$/;
+const PROSE_BEFORE = /(?:^|[\s"'\x60(\[>])$/;
 
 /** Every link into the organisation `text` carries, each with the repository it names. */
 export function orgLinks(text: string): { link: string; repository: string }[] {
-  return [...text.replace(ENCODED_SLASH, "/").matchAll(ORG_LINK)]
-    .map((match) => ({ link: match[0], repository: repositoryOf(match) }))
-    .filter(({ repository }) => !MARKDOWN_FILE.test(repository));
+  const decoded = text.replace(ENCODED_SLASH, "/");
+  return [...decoded.matchAll(ORG_LINK)]
+    .map((match) => ({
+      link: match[0],
+      repository: repositoryOf(match),
+      prose: PROSE_BEFORE.test(decoded.slice(Math.max(0, match.index - 1), match.index)),
+    }))
+    .filter(({ repository, prose }) => !(prose && MARKDOWN_FILE.test(repository)))
+    .map(({ link, repository }) => ({ link, repository }));
 }
 
 /** Every link in `text` that names a repository off the allow-list. */
