@@ -1174,8 +1174,8 @@ before anything is written: install a 9.x release, run `specnaut upgrade`, then 
 the current one. The migrations of older layouts — the constitution's move to
 `docs/constitution.md`, the regrouping of `/board` and the pipeline under `/task`, the 2.0 phase
 reduction — run in that 9.x step, and
-[`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) keeps the notes
-for each of them.
+[`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) and the archived
+guides it links keep the notes for each of them.
 
 ### Files written
 
