@@ -628,21 +628,22 @@ cannot yet write that one-line description, say so anyway — `plan` opens with 
 dialogue (one question at a time, 2–3 genuinely different shapes) and then writes the plan in the
 same turn. There is no separate step to remember.
 
-#### Autopilot by default: one stop, at the plan
+#### Autopilot by default: no stop unless you ask for one
 
-- **STOP 1 — the end of `plan`, only when something only you can answer is open.** That means
-  business rules, thresholds, what happens to existing data, scope — and always the base branch,
-  anything irreversible or destructive, a break in a public surface, a new external service, vendor
-  or cost. Technical forks are not on the list: architecture, patterns, security hardening and
-  performance trade-offs are ranked by the expert seats, and the plan takes the top option and
-  records what it rejected and why. At the stop you see that design _as a report, not a vote_, both
-  audits' findings separately, and the open questions, the one that invalidates the most others
-  first. With nothing open, `plan` reports the same and goes straight on to `implement`.
+The end of `plan` is a **report, not a stop**: the design, both audits' findings, and every open
+question with the answer the plan took. Technical forks — architecture, patterns, security
+hardening, performance trade-offs — are ranked by the expert seats, and the plan takes the top
+option and records what it rejected and why. An open product question takes the most reasonable
+assumption, recorded in the plan as `assumed: <answer>` and repeated in the final report. Only an
+irreversible or destructive part (deleting data, a spend) is set aside: it is not built, the report
+names it, and everything else ships.
 
-After your answers the chain runs to the end without asking again: implementation, review, then a
-local fast-forward merge into the base branch, a **push**, and the backlog item closed. It still
-halts — and says why — on a real blocker: a CRITICAL or HIGH finding it could not fix, a merge that
-cannot fast-forward, a push the remote refuses.
+The chain then runs to the end: implementation, review, a local fast-forward merge into the base
+branch, a **push**, and the backlog item closed. A check that refuses names its repair, and the
+chain applies it and runs the check again; what it still cannot repair it reports, and the run goes
+on with whatever does not depend on it. A push the remote refuses is never forced and no bypass the
+remote offers is used: the base is put back, and the branch is fixed and landed again or delivered
+as a pull request.
 
 Only a **CRITICAL or HIGH** finding buys another fix cycle; MEDIUM and LOW go to the backlog and the
 branch ships. Those cycles run before the merge without asking you again between each one.
@@ -656,21 +657,19 @@ When someone must read every change before it lands, set it once in `.specnaut/w
 merge: manual
 ```
 
-The chain then stops a second time, at the **review verdict**: the summary (files changed, tests,
-open risks, business outcome) and `Ready to merge? Reply merge to land it` are the same moment, and
-that one word covers the merge, the push and the close. For a single run, `--manual-merge` or "stop
-before merging" in your request does the same. A value that cannot be read (a typo) counts as
-`manual`, so a broken setting never pushes.
+The chain then stops once, at the **review verdict**: the summary (files changed, tests, open risks,
+business outcome, and the assumptions the plan made) and `Ready to merge? Reply merge to
+land it`
+are the same moment, and that one word covers the merge, the push and the close. Under `manual` the
+merge also shows, and asks about once, a branch's changes to the files agents and the harness read
+(skills, agents, hooks, harness settings, `.specnaut/`, `AGENTS.md`, `CLAUDE.md`,
+`docs/constitution.md`) and to the gate configuration; under `auto` they land and the report lists
+them. For a single run, `--manual-merge` or "stop before merging" in your request does the same. A
+value that cannot be read (a typo) counts as `manual`, so a broken setting never pushes.
 
-A branch does not choose its own mode: one that changes `.specnaut/workflow.yml` is `manual` for
-that run, and a dirty tree is never `auto`.
-
-**Changed agent instructions are always shown.** In either mode, before any bundled script runs,
-`merge` lists the files the branch changed that agents and the harness read — skills, agents, hooks,
-harness settings, `.specnaut/` (beyond the feature's own record), `AGENTS.md`, `CLAUDE.md`,
-`docs/constitution.md` — shows their diff, and asks once whether to land it. A no stops on the
-branch with nothing landed. A branch that changes `.specnaut/gates.yml`, `size-limits.yml` or
-`boundaries.yml` is shown and asked about the same way before the branch's copy runs.
+A branch does not choose its own mode: it is read from the base's `workflow.yml`, both where the
+branch started and on origin now, and either one saying `manual` asks. A branch that changes
+`.specnaut/scripts/` is `manual` for that run, and a dirty tree is never `auto`.
 
 `/task merge --pr` delivers through a pull request instead of a local merge in either mode.
 
