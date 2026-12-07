@@ -2,9 +2,18 @@
  * The shell every generated page is rendered into (`/docs/`, `/changelog/`).
  * One template, so the header, the footer, the stylesheets and the theme
  * toggle cannot drift between pages. The landing (`docs/site/index.html`) is
- * hand-written and loads the same `styles.css` and `theme.js`.
+ * hand-written and loads the same `styles.css` and `theme.js`, and includes the
+ * same toggle partial.
  */
 import { CLI_REPO, REPO_URL } from "./releases.ts";
+
+/**
+ * The footer's theme toggle: the partial the landing includes, read rather than
+ * copied, so the landing and the generated pages cannot drift apart.
+ */
+const THEME_TOGGLE = await Deno.readTextFile(
+  new URL("../docs/site/_shared/theme-toggle.html", import.meta.url),
+);
 
 /** Which page is being rendered: decides the breadcrumb and `aria-current`. */
 export type PageKey = "docs" | "changelog";
@@ -148,12 +157,7 @@ ${o.body}
           · <a href="/llms.txt">llms.txt</a>
           · <a href="${REPO_URL}">github.com/${CLI_REPO}</a>
         </p>
-        <!-- No aria-label: the name is the visible word plus a hidden "theme", so it
-             starts with what a voice-control user sees and says (WCAG 2.5.3). -->
-        <button type="button" class="theme-toggle" id="theme-toggle">
-          <span class="theme-toggle-icon" aria-hidden="true"></span>
-          <span class="theme-toggle-label">Dark</span><span class="sr-only"> theme</span>
-        </button>
+${THEME_TOGGLE}
       </div>
     </footer>
   </body>

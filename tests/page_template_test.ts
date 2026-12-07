@@ -42,6 +42,25 @@ Deno.test("the theme toggle has one home, loaded by the landing and the shell", 
   }
 });
 
+Deno.test("the toggle's markup has one source, the partial both pages include", async () => {
+  const partial = await Deno.readTextFile(new URL("_shared/theme-toggle.html", SITE));
+  assert(partial.includes('id="theme-toggle"'), "the partial holds no toggle");
+  const sources = {
+    "docs/site/index.html": await Deno.readTextFile(new URL("index.html", SITE)),
+    "scripts/page_template.ts": await Deno.readTextFile(
+      new URL("../scripts/page_template.ts", import.meta.url),
+    ),
+  };
+  for (const [path, source] of Object.entries(sources)) {
+    assert(!source.includes('id="theme-toggle"'), `${path} writes its own toggle`);
+  }
+  assertStringIncludes(
+    sources["docs/site/index.html"],
+    "<!-- include: _shared/theme-toggle.html -->",
+  );
+  assertStringIncludes(page(), partial);
+});
+
 Deno.test("the rules only generated pages use live in docs.css, not styles.css", async () => {
   const styles = await Deno.readTextFile(new URL("styles.css", SITE));
   const docs = await Deno.readTextFile(new URL("docs.css", SITE));

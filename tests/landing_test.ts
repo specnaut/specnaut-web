@@ -56,6 +56,7 @@ Deno.test("a missing partial fails the build naming the file that includes it", 
   const err = await assertRejects(() => copyLandingSite(site, "out", VALUES, sink), Error);
   assertStringIncludes(err.message, `${site}/index.html`);
   assertStringIncludes(err.message, `${site}/_parts/absent.html`);
+  assert(err.cause instanceof Deno.errors.NotFound, "the NotFound was not kept as the cause");
 });
 
 Deno.test("an include left unexpanded fails the build instead of publishing a comment", async () => {

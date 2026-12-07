@@ -1,6 +1,6 @@
 // landing.js runs only in a browser, so these tests run it against the real
 // assembled landing, parsed by deno-dom, handing it the browser globals it
-// reads (the clipboard, the timers, the frames, the selection, matchMedia) one
+// reads (the clipboard, the platform, the timers, the selection, matchMedia) one
 // page load at a time. They check what a visitor sees and hears after a copy:
 // the button's label and the #copy-status live region, then the label coming
 // back. Time is a fake clock the test advances, so a timer that should have
@@ -21,20 +21,18 @@ async function assembledLanding(): Promise<string> {
   return sink.texts.get("out/index.html") ?? "";
 }
 
-/** A fake clock: the timers and the frames landing.js asks for, run only when a test says so. */
+/** A fake clock: the timers landing.js asks for, run only when a test says so. */
 function fakeTime() {
   const clock = { now: 0 };
   const timers: { run: () => void; ms: number; due: number; cancelled: boolean }[] = [];
-  const frames: (() => void)[] = [];
   const globals = {
     // A timer's id is its position plus one, so clearTimeout finds it.
     setTimeout: (run: () => void, ms: number) =>
       timers.push({ run, ms, due: clock.now + ms, cancelled: false }),
     clearTimeout: (id: number) => void (timers[id - 1] && (timers[id - 1].cancelled = true)),
-    requestAnimationFrame: (run: () => void) => frames.push(run),
     setInterval: () => 0,
   };
-  return { clock, timers, frames, globals };
+  return { clock, timers, globals };
 }
 
 /**
@@ -49,8 +47,8 @@ function documentListeners(document: HTMLDocument): EventListener[] {
   return listeners;
 }
 
-/** One page load of the landing with `clipboard` as `navigator.clipboard`. */
-function load(clipboard: unknown) {
+/** One page load of the landing with `clipboard` as `navigator.clipboard`, on `platform`. */
+function load(clipboard: unknown, platform = "Win32") {
   const document = new DOMParser().parseFromString(LANDING, "text/html") as HTMLDocument;
   const listeners = documentListeners(document);
   const time = fakeTime();
@@ -58,7 +56,7 @@ function load(clipboard: unknown) {
   const warnings: unknown[][] = [];
   const globals = {
     document,
-    navigator: { clipboard },
+    navigator: { clipboard, platform },
     ...time.globals,
     globalThis: {
       matchMedia: () => ({ matches: true }),
@@ -72,37 +70,46 @@ function load(clipboard: unknown) {
 
 type Page = ReturnType<typeof load>;
 
-/** Draws the next frame: runs every callback requested before it. */
-function nextFrame(page: Page): void {
-  for (const run of page.frames.splice(0)) run();
-}
-
-/** Moves the clock on by `ms`, firing every timer that falls due and was not cancelled. */
+/**
+ * Moves the clock on by `ms`, firing every timer that falls due and was not
+ * cancelled, earliest first, each at its own time, as a browser would. Firing
+ * them in the order they were set would run a later click's short timer after
+ * an earlier click's long one.
+ */
 function advance(page: Page, ms: number): void {
-  page.clock.now += ms;
-  for (const timer of page.timers) {
-    if (timer.cancelled || timer.due > page.clock.now) continue;
-    timer.cancelled = true;
-    timer.run();
+  const end = page.clock.now + ms;
+  for (;;) {
+    const due = page.timers.filter((t) => !t.cancelled && t.due <= end);
+    if (due.length === 0) break;
+    const next = due.reduce((a, b) => b.due < a.due ? b : a);
+    page.clock.now = next.due;
+    next.cancelled = true;
+    next.run();
   }
+  page.clock.now = end;
 }
 
-/** Clicks the first install button's label and lets the copy's promise settle. */
-async function clickInstallCopy(page: Page): Promise<Element> {
-  const button = page.document.querySelector('[data-copy-target="install-snippet"]');
+/** Clicks the label of the button that copies `#target` and lets the copy's promise settle. */
+async function clickCopy(page: Page, target: string): Promise<Element> {
+  const button = page.document.querySelector(`[data-copy-target="${target}"]`);
   const label = button?.querySelector(".btn-label");
-  assert(label, "the landing has no install copy button");
+  assert(label, `the landing has no button copying #${target}`);
   for (const listener of page.listeners) listener({ target: label } as unknown as Event);
   await new Promise((settled) => setTimeout(settled, 0));
   return label;
 }
 
+/** Clicks the first install button. */
+const clickInstallCopy = (page: Page) => clickCopy(page, "install-snippet");
+
 const status = (page: Page) => page.document.getElementById("copy-status")?.textContent;
 
+/** How long the live region stays empty before it takes the outcome. */
+const ANNOUNCE_MS = 100;
 const COPIED = { label: "Copied", status: "Copied to the clipboard.", ms: 1500 };
 const FAILED = {
-  label: "Copy failed — text selected",
-  status: "Copy failed. The text is selected: copy it from the keyboard or the menu.",
+  label: "Copy failed — press Ctrl+C",
+  status: "Copy failed. The text is selected: press Ctrl+C to copy it, or select it yourself.",
   ms: 2500,
 };
 
@@ -118,10 +125,10 @@ for (const outcome of OUTCOMES) {
   Deno.test(`${outcome.name} shows its outcome, then gives the button its label back`, async () => {
     const page = load(outcome.clipboard);
     const label = await clickInstallCopy(page);
-    nextFrame(page);
+    advance(page, ANNOUNCE_MS);
     assertEquals([label.textContent, status(page)], [expected.label, expected.status]);
-    assertEquals(page.timers.map((t) => t.ms), [expected.ms]);
-    advance(page, expected.ms);
+    assertEquals(page.timers.map((t) => t.ms), [ANNOUNCE_MS, expected.ms]);
+    advance(page, expected.ms - ANNOUNCE_MS);
     assertEquals([label.textContent, status(page)], ["Copy install command", ""]);
     assertEquals(page.warnings.length, "label" in outcome ? 0 : 1, "a failure went unlogged");
   });
@@ -132,22 +139,75 @@ Deno.test("a second click keeps its outcome up for its full duration", async () 
   const label = await clickInstallCopy(page);
   advance(page, COPIED.ms - 500);
   await clickInstallCopy(page);
-  nextFrame(page);
   advance(page, 500);
   assertEquals([label.textContent, status(page)], [COPIED.label, COPIED.status], "cut short");
   advance(page, COPIED.ms - 500);
   assertEquals([label.textContent, status(page)], ["Copy install command", ""]);
 });
 
-Deno.test("the same outcome twice is announced twice: cleared, then set on the next frame", async () => {
+Deno.test("the same outcome twice is announced twice: cleared, then set after a pause", async () => {
   const page = load({ writeText: () => Promise.resolve() });
   await clickInstallCopy(page);
-  nextFrame(page);
+  advance(page, ANNOUNCE_MS);
   await clickInstallCopy(page);
   assertEquals(status(page), "", "the region was not cleared, so no change to announce");
-  nextFrame(page);
+  advance(page, ANNOUNCE_MS - 1);
+  assertEquals(status(page), "", "a pause one frame long, too short for some screen readers");
+  advance(page, 1);
   assertEquals(status(page), COPIED.status);
 });
+
+Deno.test("the install and the prompt buttons each show and reset their own outcome", async () => {
+  // The prompt's write is refused, so the two outcomes and their durations differ.
+  const page = load({
+    writeText: (text: string) => text === INSTALL_COMMAND ? Promise.resolve() : Promise.reject(),
+  });
+  const install = await clickInstallCopy(page);
+  advance(page, 500);
+  const prompt = await clickCopy(page, "agent-prompt");
+  advance(page, ANNOUNCE_MS);
+  assertEquals([install.textContent, prompt.textContent], [COPIED.label, FAILED.label]);
+  advance(page, COPIED.ms - 500 - ANNOUNCE_MS);
+  assertEquals([install.textContent, prompt.textContent], ["Copy install command", FAILED.label]);
+  advance(page, 500 + FAILED.ms - COPIED.ms);
+  assertEquals([install.textContent, prompt.textContent], ["Copy install command", "Copy prompt"]);
+});
+
+Deno.test("a click on another button before the announcement replaces it, unspoken", async () => {
+  const page = load({
+    writeText: (text: string) => text === INSTALL_COMMAND ? Promise.resolve() : Promise.reject(),
+  });
+  await clickInstallCopy(page);
+  advance(page, ANNOUNCE_MS / 2);
+  await clickCopy(page, "agent-prompt");
+  advance(page, ANNOUNCE_MS / 2);
+  assertEquals(status(page), "", "the install's outcome was voiced after the prompt's click");
+  advance(page, ANNOUNCE_MS / 2);
+  assertEquals(status(page), FAILED.status);
+});
+
+Deno.test("one button's reset leaves another button's outcome in the live region", async () => {
+  const page = load({ writeText: () => Promise.resolve() });
+  await clickInstallCopy(page);
+  advance(page, 1000);
+  const prompt = await clickCopy(page, "agent-prompt");
+  advance(page, COPIED.ms - 1000);
+  assertEquals([prompt.textContent, status(page)], [COPIED.label, COPIED.status], "cleared");
+  advance(page, 1000);
+  assertEquals([prompt.textContent, status(page)], ["Copy prompt", ""]);
+});
+
+for (
+  const [platform, key] of [["MacIntel", "Cmd+C"], ["Win32", "Ctrl+C"], ["Linux x86_64", "Ctrl+C"]]
+) {
+  Deno.test(`a failed copy on ${platform} names ${key}`, async () => {
+    const page = load(undefined, platform);
+    const label = await clickInstallCopy(page);
+    advance(page, ANNOUNCE_MS);
+    assertEquals(label.textContent, `Copy failed — press ${key}`);
+    assertStringIncludes(status(page) ?? "", `press ${key} to copy it`);
+  });
+}
 
 Deno.test("a failed copy selects the snippet's text for the visitor", async () => {
   const failed = load(undefined);

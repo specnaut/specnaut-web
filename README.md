@@ -17,6 +17,7 @@ docs/
 ├── site/                        # marketing landing page
 │   ├── index.html               # the landing's shell; the build fills in its sections
 │   ├── _landing/                # one partial per landing section, never published
+│   ├── _shared/                 # partials the generated pages read too (the theme toggle)
 │   ├── styles.css               # shared by every page
 │   ├── landing-*.css            # rules only the landing uses, linked in cascade order
 │   ├── landing.css              # … ending with the roster, Cloud and trust bands

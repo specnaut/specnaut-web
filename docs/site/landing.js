@@ -7,18 +7,44 @@ const ICON_COPY =
 const ICON_CHECK =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
 
+/**
+ * The copy shortcut of the visitor's platform. A failed copy leaves the text
+ * selected, and naming the keys is what makes that a recovery: "copy it from
+ * the keyboard" leaves the visitor to know them.
+ */
+const COPY_KEYS = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "") ? "Cmd+C" : "Ctrl+C";
+
 /** What a copy shows on its button and says in the live region, and for how long. */
 const COPIED = { label: "Copied", icon: ICON_CHECK, status: "Copied to the clipboard.", ms: 1500 };
 const COPY_FAILED = {
-  label: "Copy failed — text selected",
+  label: `Copy failed — press ${COPY_KEYS}`,
   icon: ICON_COPY,
-  status: "Copy failed. The text is selected: copy it from the keyboard or the menu.",
+  // A screen reader in browse mode keeps its own selection, so the script's
+  // may not be the one Ctrl+C copies: the visitor is told they can select it.
+  status:
+    `Copy failed. The text is selected: press ${COPY_KEYS} to copy it, or select it yourself.`,
   ms: 2500,
 };
+
+/**
+ * How long the live region stays empty before it takes an outcome. One frame
+ * is shorter than some screen readers take to notice the region was cleared,
+ * and they then hear no change; a tenth of a second is still imperceptible.
+ */
+const ANNOUNCE_DELAY_MS = 100;
 
 // A button's changed label is not read out on its own: the outcome also goes
 // to this polite live region, so a screen reader hears it.
 const copyStatus = document.getElementById("copy-status");
+
+/**
+ * The button whose outcome the live region holds, and its pending write. Two
+ * buttons share one region, so a button's reset clears it only while it is
+ * still that button's outcome: an earlier click's reset must not erase a
+ * later click's outcome on another button.
+ */
+let statusOwner = null;
+let pendingAnnounce;
 
 // The copy buttons only work with this script, so it draws their icon:
 // ICON_COPY is then the icon's one spelling, not a copy of the markup per button.
@@ -40,29 +66,33 @@ function showOutcome(btn, outcome) {
   if (label) label.dataset.label ??= label.textContent;
   if (label) label.textContent = outcome.label;
   if (icon) icon.innerHTML = outcome.icon;
-  announce(outcome.status);
+  announce(btn, outcome.status);
   clearTimeout(pendingReset.get(btn));
   pendingReset.set(
     btn,
     setTimeout(() => {
       if (label) label.textContent = label.dataset.label;
       if (icon) icon.innerHTML = ICON_COPY;
-      if (copyStatus) copyStatus.textContent = "";
+      if (statusOwner !== btn || !copyStatus) return;
+      statusOwner = null;
+      copyStatus.textContent = "";
     }, outcome.ms),
   );
 }
 
 /**
- * Puts `status` in the live region. A screen reader announces a change, so the
- * region is cleared first and set on the next frame: the same outcome twice in
- * a row is then two changes, and is heard twice.
+ * Puts `btn`'s `status` in the live region. A screen reader announces a
+ * change, so the region is cleared first and set after a pause: the same
+ * outcome twice in a row is then two changes, and is heard twice.
  */
-function announce(status) {
+function announce(btn, status) {
   if (!copyStatus) return;
+  statusOwner = btn;
   copyStatus.textContent = "";
-  requestAnimationFrame(() => {
+  clearTimeout(pendingAnnounce);
+  pendingAnnounce = setTimeout(() => {
     copyStatus.textContent = status;
-  });
+  }, ANNOUNCE_DELAY_MS);
 }
 
 /**
