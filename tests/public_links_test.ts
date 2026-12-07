@@ -2,7 +2,7 @@
 // file, and over the spellings a link into the organisation can take. The same
 // rule runs over the built site in CI (`deno task docs:links`).
 
-import { assert, assertEquals } from "jsr:@std/assert@^1";
+import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@^1";
 import { MAX_DECODE_ROUNDS } from "../scripts/browser_decode.ts";
 import {
   failures,
@@ -230,6 +230,10 @@ Deno.test("a repository name ending in .md is refused where it is a link", () =>
   assertEquals(refusedLinks(`https://github.com/${ORG}/notes.md`).length, 1);
   assertEquals(refusedLinks(`git@github.com:${ORG}/notes.md`).length, 1);
   assertEquals(refusedLinks(`[notes](/${ORG}/notes.md)`).length, 1);
+  // Where a link stands, even with no host before it: a Markdown destination, an attribute value.
+  assertEquals(refusedLinks(`[notes](${ORG}/notes.md)`).length, 1);
+  assertEquals(refusedLinks(`<a href="${ORG}/notes.md">notes</a>`).length, 1);
+  assertEquals(refusedLinks(`<a href='${ORG}/notes.md'>notes</a>`).length, 1);
 });
 
 // What is still encoded right after the organisation hides the repository the link names.
@@ -254,4 +258,26 @@ Deno.test("an & starting a query parameter, or a line end, after the name is not
   assertEquals(refusedLinks(`https://example.test/?utm_source=${ORG}&utm_medium=web`), []);
   assertEquals(refusedLinks(`https://example.test/?ref=${ORG}&x=1`), []);
   assertEquals(refusedLinks(`See https://github.com/${ORG}\nfor every repository.`), []);
+});
+
+// The exemption list is closed, so a new local path form fails: the failure says what to extend.
+Deno.test("a new local path form fails, naming the form and the list to extend", async () => {
+  const text = `Read templates/core/${ORG}/phases/merge.md first.`;
+  const [failure] = failures(await scan(["changelog/index.html"], () => Promise.resolve(text)));
+  assertStringIncludes(failure, `\`core/${ORG}/\` reads like a local path`);
+  assertStringIncludes(failure, "add `core` to LOCAL_PARENT in scripts/public_links.ts");
+  for (
+    const link of [
+      `github.com/${ORG}/x`,
+      `[x](../${ORG}/x)`,
+      `[x](/${ORG}/x)`,
+      `a.example/b/${ORG}/x`,
+      `gh api repos/${ORG}/x`,
+      `gh/${ORG}/x`,
+      `orgs/${ORG}/x`,
+      `users/${ORG}/x`,
+    ]
+  ) {
+    assert(!refusedLinks(link)[0].includes("LOCAL_PARENT"), `a link read as a local path: ${link}`);
+  }
 });

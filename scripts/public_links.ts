@@ -36,7 +36,8 @@ const BEFORE = String.raw`^|[^\w.-]|-R`;
  * `.claude/skills/specnaut/…`, `.specnaut/addenda/specnaut/…`, and `<git dir>/specnaut/…`, which
  * the rendered changelog HTML-escapes. Exempt only outside a web address (no `//` earlier on the
  * token). The list is closed on purpose: a new path form fails the deploy loudly, where an open
- * rule would let a new link form pass silently.
+ * rule would let a new link form pass silently. That failure names the form and this list
+ * (LOCAL_FORM), so whoever reads it knows what to extend.
  */
 const LOCAL_PARENT = String.raw`(?<!\/\/[^\s"'\x60<>]*)` +
   String.raw`(?:(?<![\w.-])(?:\.[\w-]+|skills|addenda)|(?:<|&lt;)git dir(?:>|&gt;))\/`;
@@ -85,24 +86,36 @@ function repositoryOf([, brew, name]: RegExpMatchArray): string {
 
 /**
  * A Markdown file in a directory named `specnaut` (`specnaut/SKILL.md`), named in prose, not a
- * repository. Only where nothing before it makes it a link — a space, a quote, a backtick, a
- * bracket, a tag — so `github.com/specnaut/<name>.md` is still refused.
+ * repository. Only where something before it marks prose — a space, a quote, a backtick, a
+ * bracket, a tag — and nothing makes it a link: `github.com/specnaut/<name>.md`, a Markdown
+ * destination `[x](specnaut/<name>.md)` and an attribute value `href="specnaut/<name>.md"` are
+ * still refused.
  */
 const MARKDOWN_FILE = /\.md$/;
 const PROSE_BEFORE = /(?:^|[\s"'\x60(\[>])$/;
+const LINK_BEFORE = /(?:\]\(|=\s*["'])$/;
+
+/**
+ * A relative path before the organisation that is not a link's: a first segment that is a name,
+ * not a host (`img.shields.io/…`), `..` or a dot-directory. Group 1 is the path.
+ */
+/** Path segments a link puts before an owner: `gh api repos/…`, `/orgs/…`, `/users/…`, a CDN's `gh/`. */
+const LINK_PARENTS = new Set(["repos", "orgs", "users", "gh"]);
+const LOCAL_FORM = /(?:^|[\s"'\x60(\[<>])([\w-]+\/(?:[\w.-]+\/)*)$/;
 
 /** A link into the organisation, and why it is refused when it is. */
 interface OrgLink {
   link: string;
   repository: string;
-  /** What a refusal says beyond the link: an encoding left over. */
+  /** What a refusal says beyond the link: an encoding left over, or a local path form's repair. */
   hint?: string;
 }
 
 /** Whether `match` is a Markdown file named in prose, which the rule exempts. */
 function namesFileInProse(text: string, match: RegExpExecArray): boolean {
-  const before = text.slice(Math.max(0, match.index - 1), match.index);
-  return PROSE_BEFORE.test(before) && MARKDOWN_FILE.test(repositoryOf(match));
+  const before = text.slice(Math.max(0, match.index - 8), match.index);
+  return PROSE_BEFORE.test(before) && !LINK_BEFORE.test(before) &&
+    MARKDOWN_FILE.test(repositoryOf(match));
 }
 
 /** The links into the organisation one reading of a text carries, as it reads. */
@@ -110,7 +123,11 @@ export function linksIn(text: string): OrgLink[] {
   return [...text.matchAll(ORG_LINK)]
     // A name of dots alone is a dot segment, which the decoded reading resolves.
     .filter((match) => !/^\.+$/.test(match[2]) && !namesFileInProse(text, match))
-    .map((match) => ({ link: match[0], repository: repositoryOf(match) }));
+    .map((match) => ({
+      link: match[0],
+      repository: repositoryOf(match),
+      ...localForm(text.slice(Math.max(0, match.index - 200), match.index)),
+    }));
 }
 
 /**
@@ -126,6 +143,17 @@ export function orgLinks(text: string): OrgLink[] {
   }));
   const all = [...linksIn(text), ...linksIn(browser), ...undecoded];
   return [...new Map(all.map((link) => [`${link.link}\0${link.repository}`, link])).values()];
+}
+
+/** The repair a refused local path form carries: the form, and the list to extend. */
+function localForm(before: string): { hint?: string } {
+  const path = LOCAL_FORM.exec(before)?.[1];
+  const parent = path?.split("/").at(-2);
+  if (!parent || LINK_PARENTS.has(parent)) return {};
+  return {
+    hint: `\`${parent}/specnaut/\` reads like a local path: if it is one, add \`${parent}\` to ` +
+      "LOCAL_PARENT in scripts/public_links.ts",
+  };
 }
 
 /** Every link in `text` that names a repository off the allow-list, with its hint when it has one. */
