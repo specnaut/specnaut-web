@@ -16,15 +16,26 @@ const COPY_KEYS = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "") ? "Cmd+C
 
 /** What a copy shows on its button and says in the live region, and for how long. */
 const COPIED = { label: "Copied", icon: ICON_CHECK, status: "Copied to the clipboard.", ms: 1500 };
-const COPY_FAILED = {
-  label: `Copy failed — press ${COPY_KEYS}`,
-  icon: ICON_COPY,
-  // A screen reader in browse mode keeps its own selection, so the script's
-  // may not be the one Ctrl+C copies: the visitor is told they can select it.
-  status:
-    `Copy failed. The text is selected: press ${COPY_KEYS} to copy it, or select it yourself.`,
-  ms: 2500,
-};
+
+/**
+ * A failed copy. Its label names the shortcut only where a keyboard is likely:
+ * a phone has none, so there it says what the visitor can still do with the
+ * selected text. A mouse or a trackpad (`any-pointer: fine`) is the sign, never
+ * the user agent, so an iPad with a keyboard and trackpad gets the shortcut.
+ * Asked at each failure: a keyboard can be attached after the page loaded.
+ */
+function copyFailed() {
+  const keyboard = globalThis.matchMedia("(any-pointer: fine)").matches;
+  return {
+    label: keyboard ? `Copy failed — press ${COPY_KEYS}` : "Copy failed — text selected",
+    icon: ICON_COPY,
+    // A screen reader in browse mode keeps its own selection, so the script's
+    // may not be the one Ctrl+C copies: the visitor is told they can select it.
+    status:
+      `Copy failed. The text is selected: press ${COPY_KEYS} to copy it, or select it yourself.`,
+    ms: 2500,
+  };
+}
 
 /**
  * How long the live region stays empty before it takes an outcome. One frame
@@ -121,7 +132,7 @@ document.addEventListener("click", (e) => {
       console.warn("copy: clipboard write failed", err);
       // The outcome says the text is selected: the visitor copies it by hand.
       globalThis.getSelection().selectAllChildren(target);
-      showOutcome(btn, COPY_FAILED);
+      showOutcome(btn, copyFailed());
     },
   );
 });

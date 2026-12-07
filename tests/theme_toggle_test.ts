@@ -8,20 +8,11 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@^1";
 import { DOMParser, type Element, type HTMLDocument } from "jsr:@b-fuze/deno-dom@^0.1.56";
-import { buildValues } from "../scripts/build_values.ts";
-import { copyLandingSite } from "../scripts/landing.ts";
 import { pageHtml } from "../scripts/page_template.ts";
-import { captureSink } from "./_capture_sink.ts";
+import { assembledLanding } from "./_landing.ts";
 
 const SITE = new URL("../docs/site/", import.meta.url);
 const SCRIPT = await Deno.readTextFile(new URL("theme.js", SITE));
-
-/** The landing as published: its toggle is a partial, so the raw index.html has none. */
-async function assembledLanding(): Promise<string> {
-  const sink = captureSink();
-  await copyLandingSite("docs/site", "out", buildValues("9.8.7", "https://app.example.test"), sink);
-  return sink.texts.get("out/index.html") ?? "";
-}
 
 const PAGES = {
   landing: await assembledLanding(),
