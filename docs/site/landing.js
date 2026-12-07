@@ -30,9 +30,12 @@ function copyFailed() {
     label: keyboard ? `Copy failed — press ${COPY_KEYS}` : "Copy failed — text selected",
     icon: ICON_COPY,
     // A screen reader in browse mode keeps its own selection, so the script's
-    // may not be the one Ctrl+C copies: the visitor is told they can select it.
-    status:
-      `Copy failed. The text is selected: press ${COPY_KEYS} to copy it, or select it yourself.`,
+    // may not be the one copied: the visitor is told they can select it. Keyed
+    // on the same pointer as the label, so a phone's screen reader is never
+    // told to press keys it does not have.
+    status: `Copy failed. The text is selected: ${
+      keyboard ? `press ${COPY_KEYS} to copy it` : "copy it from the edit menu"
+    }, or select it yourself.`,
     ms: 2500,
   };
 }

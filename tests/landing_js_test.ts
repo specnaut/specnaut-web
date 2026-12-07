@@ -21,7 +21,7 @@ const COPIED = { label: "Copied", status: "Copied to the clipboard.", ms: 1500 }
 /** On a touch screen, the default device: no key to press, so the label says what happened. */
 const FAILED = {
   label: "Copy failed — text selected",
-  status: "Copy failed. The text is selected: press Ctrl+C to copy it, or select it yourself.",
+  status: "Copy failed. The text is selected: copy it from the edit menu, or select it yourself.",
   ms: 2500,
 };
 
@@ -123,12 +123,14 @@ for (
   });
 }
 
-Deno.test("a failed copy on a touch screen names no key; the live region keeps it", async () => {
+// The live region asks the same question as the label: a screen reader on a phone has no key to press.
+Deno.test("a failed copy on a touch screen names no key, on the button or in the live region", async () => {
   const page = load(undefined, { platform: "iPhone", finePointer: false });
   const label = await clickInstallCopy(page);
   advance(page, ANNOUNCE_MS);
   assertEquals(label.textContent, "Copy failed — text selected");
-  assertStringIncludes(status(page) ?? "", "press Cmd+C to copy it, or select it yourself");
+  assertEquals(status(page), FAILED.status);
+  assert(!/press|Cmd|Ctrl/.test(status(page) ?? ""), "the live region names a key on a phone");
 });
 
 Deno.test("a keyboard and trackpad attached after the page loaded get the shortcut", async () => {
