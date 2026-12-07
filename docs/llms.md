@@ -86,7 +86,7 @@ Slightly verbose, but unambiguous (the plugin's slash-commands are namespaced un
 To test a local checkout of the plugin without publishing:
 
 ```bash
-claude --plugin-dir /path/to/specnaut/plugin
+claude --plugin-dir /path/to/specnaut-cli/plugin
 ```
 
 #### Auto-activation across harnesses

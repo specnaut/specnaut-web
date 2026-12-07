@@ -5,23 +5,38 @@
 
 import { assert, assertEquals } from "jsr:@std/assert@^1";
 
-const PUBLIC_REPOSITORIES = new Set(["specnaut-cli", "specnaut-web"]);
+/** Lower-case: GitHub resolves an owner and a repository name in any letter case. */
+const PUBLIC_REPOSITORIES = new Set([
+  "specnaut-cli",
+  "specnaut-web",
+  "specnaut-marketplace",
+  "homebrew-tap",
+]);
 
 /**
- * A repository of the organisation, in any spelling that names one: a
- * github.com or raw-file URL, an SSH remote (`git@github.com:`), the REST API
- * (`api.github.com/repos/`), or a `gh` repository flag (`-R`, `--repo`,
- * `--repo=`). Group 1 is the repository.
+ * A repository of the organisation, wherever `specnaut/<repo>` stands as a path segment, in any
+ * letter case: a github.com or raw-file URL, an SSH remote, the REST API, `gh api repos/…`,
+ * `gh repo clone`, a `-R` / `--repo` value quoted or not, a marketplace or plugin name. Matching
+ * the segment rather than each spelling is what keeps a spelling nobody listed from failing open.
+ * Group 1 is set on a `brew tap`; group 2 is the repository.
  */
-const ORG_LINK =
-  /(?:github(?:usercontent)?\.com[/:](?:repos\/)?|(?<![\w-])(?:-R\s+|--repo(?:=|\s+)))specnaut\/([A-Za-z0-9_.-]+)/g;
+const ORG_LINK = /(?<![\w.-])(brew\s+tap\s+)?specnaut\/([A-Za-z0-9_.-]+)/gi;
+
+/** The repository a match names: Homebrew prefixes a tap's name with `homebrew-`. */
+function repositoryOf([, tap, name]: RegExpMatchArray): string {
+  const repo = name.toLowerCase().replace(/\.git$/, "");
+  return tap && !repo.startsWith("homebrew-") ? `homebrew-${repo}` : repo;
+}
 
 const ROOT = new URL("../", import.meta.url);
+
+/** Tracked files that carry links into the organisation: the landing page and the install skill. */
+const MUST_READ = ["docs/site/_landing/hero.html", "docs/site/index.html", "docs/SKILL.md"];
 
 /** Every link in `text` that names a repository off the allow-list. */
 function refusedLinks(text: string): string[] {
   return [...text.matchAll(ORG_LINK)]
-    .filter(([, name]) => !PUBLIC_REPOSITORIES.has(name.replace(/\.git$/, "")))
+    .filter((match) => !PUBLIC_REPOSITORIES.has(repositoryOf(match)))
     .map(([link]) => link);
 }
 
@@ -47,12 +62,17 @@ async function textFiles(): Promise<string[]> {
 
 Deno.test("every link into the specnaut organisation names a public repository", async () => {
   const refused: string[] = [];
+  const read: string[] = [];
   let seen = 0;
   for (const path of await textFiles()) {
+    read.push(path);
     const text = await Deno.readTextFile(new URL(path, ROOT));
     seen += [...text.matchAll(ORG_LINK)].length;
     refused.push(...refusedLinks(text).map((link) => `${path}: ${link}`));
   }
+  // A count alone passes on one stray link; these files carry the site's own links, so a listing
+  // that skips them is broken too.
+  for (const path of MUST_READ) assert(read.includes(path), `${path} was not read`);
   // The site links to the CLI's repository, so a listing or a pattern that finds nothing is broken.
   assert(seen > 0, "no link into the organisation was found");
   assertEquals(refused, [], "links into repositories not on the public allow-list");
@@ -68,6 +88,13 @@ const SPELLINGS = [
   (repo: string) => `gh release list -R ${ORG}/${repo}`,
   (repo: string) => `gh issue list --repo ${ORG}/${repo}`,
   (repo: string) => `gh issue list --repo=${ORG}/${repo}`,
+  // GitHub resolves an owner and a repository name in any letter case.
+  (repo: string) => `https://github.com/Specnaut/${repo}`,
+  (repo: string) => `https://github.com/${ORG.toUpperCase()}/${repo.toUpperCase()}`,
+  (repo: string) => `gh release list -R "${ORG}/${repo}"`,
+  (repo: string) => `gh issue list --repo='${ORG}/${repo}'`,
+  (repo: string) => `gh api repos/${ORG}/${repo}/releases`,
+  (repo: string) => `gh repo clone ${ORG}/${repo}`,
 ];
 
 for (const spell of SPELLINGS) {
@@ -76,3 +103,10 @@ for (const spell of SPELLINGS) {
     assertEquals(refusedLinks(spell("specnaut-cli")), [], "a public repository was refused");
   });
 }
+
+// Homebrew reads `brew tap <owner>/<name>` as the repository `<owner>/homebrew-<name>`.
+Deno.test("a brew tap is checked as the homebrew- repository it names", () => {
+  assertEquals(refusedLinks(`brew tap ${ORG}/tap`), [], "the public tap was refused");
+  assertEquals(refusedLinks(`brew tap ${ORG}/homebrew-tap`), [], "the public tap was refused");
+  assertEquals(refusedLinks(`brew tap ${ORG}/not-on-the-list`).length, 1);
+});
