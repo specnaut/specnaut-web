@@ -3,7 +3,17 @@
 // rule runs over the built site in CI (`deno task docs:links`).
 
 import { assert, assertEquals } from "jsr:@std/assert@^1";
-import { failures, isText, refusedLinks, scan, siteFiles } from "../scripts/public_links.ts";
+import { MAX_DECODE_ROUNDS } from "../scripts/browser_decode.ts";
+import {
+  failures,
+  isText,
+  linksIn,
+  orgLinks,
+  refusedLinks,
+  scan,
+  siteFiles,
+} from "../scripts/public_links.ts";
+import { nestedPercent } from "./_encoding.ts";
 
 const ROOT = new URL("../", import.meta.url);
 
@@ -100,6 +110,19 @@ const SPELLINGS = [
   (repo: string) => `https://github.com/${ORG}&#92;${repo}`,
   (repo: string) => `https://github.com/${ORG}&bsol;${repo}`,
   (repo: string) => `https://github.com/${ORG}&#x5c;${repo}`,
+  // Any character reference a browser decodes, a letter of the organisation's name included.
+  (repo: string) => `<a href="https://github.com/&#115;pecnaut/${repo}">`,
+  (repo: string) => `<a href="https://github.com/&#x73;pecnaut/${repo}">`,
+  (repo: string) => `<a href="https://github.com/&#115pecnaut/${repo}">`,
+  (repo: string) => `https://${ORG}&period;github&period;io/${repo}/`,
+  // Percent-encoding nested, which a server decoding more than once reads as a slash.
+  (repo: string) => `https://github.com/${ORG}%252F${repo}`,
+  (repo: string) => `https://github.com/${ORG}%25252F${repo}`,
+  // A tab, LF or CR inside a URL, which a browser removes before it follows the link.
+  (repo: string) => `<a href="https://github.com/spec\tnaut/${repo}">`,
+  (repo: string) => `<a href="https://github.com/${ORG}/\n${repo}">`,
+  (repo: string) => `<a href='https://github.com/spec\rnaut/${repo}'>`,
+  (repo: string) => `<a href="https://github.com/spec&Tab;naut/${repo}">`,
   // Relative links, which GitHub resolves against github.com in a release body.
   (repo: string) => `[notes](/${ORG}/${repo})`,
   (repo: string) => `<a href="/${ORG}/${repo}">`,
@@ -110,7 +133,27 @@ const SPELLINGS = [
   (repo: string) => `github.com:443/${ORG}/${repo}`,
   // A local parent's name inside a web address is a path segment like any other.
   (repo: string) => `https://cdn.example.test/skills/${ORG}/${repo}`,
+  // A tab a script string holds, raw or escaped, inside the name or after the slash.
+  (repo: string) => `https://github.com/spec\tnaut/${repo}`,
+  (repo: string) => `"https://github.com/spec\\tnaut/${repo}"`,
+  (repo: string) => `https://github.com/${ORG}/\t${repo}`,
+  (repo: string) => `"https://github.com/spec\\u0009naut/\\u0009${repo}"`,
+  // More than one slash, and a script's identity escape, which leaves a slash and a letter.
+  (repo: string) => `https://github.com/${ORG}//${repo}`,
+  (repo: string) => `"https://github.com/${ORG}/\\${repo}"`,
+  // A dot segment, which a browser resolves before it follows the link.
+  (repo: string) => `https://github.com/${ORG}/specnaut-cli/../${repo}`,
+  (repo: string) => `https://github.com/${ORG}/specnaut-cli/%2e%2e/${repo}`,
+  (repo: string) => `https://github.com/${ORG}/./${repo}`,
+  // A Pages host with its trailing dot or a port, and full stops or letters in compatibility forms.
+  (repo: string) => `https://${ORG}.github.io./${repo}/`,
+  (repo: string) => `https://${ORG}.github.io:443/${repo}/`,
+  (repo: string) => `https://${ORG}\u3002github\uFF61io/${repo}/`,
+  (repo: string) => `https://github.com/\uFF53pecnaut/${repo}`,
 ];
+
+/** Text whose raw reading finds a link the browser reading joins away: a line end in a string. */
+const JOINED = (repo: string) => `x = 'see the repo\n${ORG}/${repo}'`;
 
 for (const spell of SPELLINGS) {
   Deno.test(`a repository off the list is refused in: ${spell("<repo>")}`, () => {
@@ -118,6 +161,37 @@ for (const spell of SPELLINGS) {
     assertEquals(refusedLinks(spell("specnaut-cli")), [], "a public repository was refused");
   });
 }
+
+// Decoding only adds what a browser would read: what the text refuses as written stays refused.
+Deno.test("every link the raw text carries is still found once decoding is added", () => {
+  for (const spell of [...SPELLINGS, JOINED]) {
+    for (const repo of ["not-on-the-list", "specnaut-cli"]) {
+      const text = spell(repo);
+      const found = orgLinks(text).map(({ repository }) => repository);
+      for (const { repository } of linksIn(text)) {
+        assert(found.includes(repository), `${repository} was lost in: ${text}`);
+      }
+    }
+  }
+  assertEquals(refusedLinks(JOINED("not-on-the-list")).length, 1);
+});
+
+Deno.test("a link read the same way as written and as decoded counts once", () => {
+  assertEquals(orgLinks(`https://github.com/${ORG}/specnaut-cli`).length, 1);
+});
+
+// A character that is not part of a name right after the slash: the name read is wrong, and refused.
+Deno.test("a name a script or a stylesheet escapes after the slash is refused", () => {
+  for (const repo of ["not-on-the-list", "specnaut-cli"]) {
+    for (
+      const text of [
+        `url(https://github.com/${ORG}/\\70 ${repo})`,
+        `"https://github.com/${ORG}/\\160${repo}"`,
+        `https://github.com/${ORG}/${nestedPercent(MAX_DECODE_ROUNDS + 1, "73")}${repo}`,
+      ]
+    ) assertEquals(refusedLinks(text).length, 1, text);
+  }
+});
 
 // Homebrew reads `brew tap <owner>/<name>` as the repository `<owner>/homebrew-<name>`.
 Deno.test("a brew tap is checked as the homebrew- repository it names", () => {
@@ -156,4 +230,28 @@ Deno.test("a repository name ending in .md is refused where it is a link", () =>
   assertEquals(refusedLinks(`https://github.com/${ORG}/notes.md`).length, 1);
   assertEquals(refusedLinks(`git@github.com:${ORG}/notes.md`).length, 1);
   assertEquals(refusedLinks(`[notes](/${ORG}/notes.md)`).length, 1);
+});
+
+// What is still encoded right after the organisation hides the repository the link names.
+Deno.test("a %, &, \\ or tab left after the organisation's name once decoded is refused", () => {
+  for (
+    const left of [
+      "%sp",
+      "&slash;",
+      "\t",
+      nestedPercent(MAX_DECODE_ROUNDS + 1, "2F"),
+      nestedPercent(MAX_DECODE_ROUNDS, "5C"),
+    ]
+  ) {
+    assertEquals(refusedLinks(`https://github.com/${ORG}${left}specnaut-cli`).length, 1, left);
+  }
+  const decodedInTime = nestedPercent(MAX_DECODE_ROUNDS, "2F");
+  assertEquals(refusedLinks(`https://github.com/${ORG}${decodedInTime}specnaut-cli`), []);
+});
+
+// A query value equal to the organisation's name, and the organisation's page at a line end.
+Deno.test("an & starting a query parameter, or a line end, after the name is not an encoding", () => {
+  assertEquals(refusedLinks(`https://example.test/?utm_source=${ORG}&utm_medium=web`), []);
+  assertEquals(refusedLinks(`https://example.test/?ref=${ORG}&x=1`), []);
+  assertEquals(refusedLinks(`See https://github.com/${ORG}\nfor every repository.`), []);
 });

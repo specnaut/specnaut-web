@@ -34,6 +34,7 @@ scripts/landing.ts               # mirrors docs/site/, assembles its partials, f
 scripts/releases.ts              # every read of the CLI's GitHub Releases
 scripts/changelog.ts             # renders /changelog/, /changelog.md, "Recent releases"
 scripts/public_links.ts          # the public-links rule, run on the source and the built site
+scripts/browser_decode.ts        # decodes text as a browser reads a URL, before that rule matches
 .github/workflows/pages.yml      # build + deploy to GitHub Pages
 ```
 

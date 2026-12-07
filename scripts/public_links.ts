@@ -8,7 +8,13 @@
 // which holds text the source never spells out — release notes fetched at build
 // time, values a script assembles.
 //
+// Known limit: both readers see text, never a running page. A URL a script
+// assembles from parts in the browser at runtime (`"specnaut" + "/" + name`)
+// is in neither text, and escapes both scans.
+//
 // Usage: deno run --allow-read scripts/public_links.ts [dir]   (default docs-dist)
+
+import { decoded, joinBroken } from "./browser_decode.ts";
 
 /** Lower-case: GitHub resolves an owner and a repository name in any letter case. */
 const PUBLIC_REPOSITORIES = new Set([
@@ -36,27 +42,36 @@ const LOCAL_PARENT = String.raw`(?<!\/\/[^\s"'\x60<>]*)` +
   String.raw`(?:(?<![\w.-])(?:\.[\w-]+|skills|addenda)|(?:<|&lt;)git dir(?:>|&gt;))\/`;
 
 /**
+ * The organisation, its Pages host (`specnaut.github.io`, with a trailing dot or a port), and the
+ * slashes after it: one or more, as a browser collapses them.
+ */
+const ORG = String.raw`specnaut(?:\.github\.io\.?(?::\d+)?)?\/+`;
+
+/**
  * A repository of the organisation, wherever `specnaut/<repo>` stands as a path segment, in any
  * letter case: a github.com or raw-file URL, an SSH remote, the REST API, `gh api repos/…`,
  * `gh repo clone`, a `-R` / `--repo` value quoted, unquoted or attached (`-R<owner>/<repo>`), a
  * marketplace or plugin name, a GitHub Pages project site (`<owner>.github.io/<repo>`, served
  * from the repository `<repo>`). Matching the segment rather than each spelling is what keeps a
- * spelling nobody listed from failing open. Group 1 is set on a `brew tap` or `brew install`;
- * group 2 is the repository, or the tap.
+ * spelling nobody listed from failing open. Group 1 is set on a `brew tap` or `brew install`; group 2 is the repository, or the tap.
  */
 const ORG_LINK = new RegExp(
   `(?<=${BEFORE})(?<!${LOCAL_PARENT})` +
-    String.raw`(brew\s+(?:tap|install)\s+)?specnaut(?:\.github\.io)?\/([A-Za-z0-9_.-]+)`,
+    String.raw`(brew\s+(?:tap|install)\s+)?` + ORG + String.raw`([A-Za-z0-9_.-]+)`,
   "gi",
 );
 
 /**
- * A slash spelled some other way: percent-encoded in a URL, escaped in JSON or a script, an HTML
- * character reference with or without its `;`, or a backslash, which a browser reads as a slash in
- * a web address. Decoded before matching, so an encoded link cannot hide its repository.
+ * What decoding left right after the organisation's name or its slash: a `%`, a `\`, a tab, or an
+ * `&` starting a character reference (`&#…`, `&name;`). It hides the repository the link names,
+ * so it is refused. An `&` starting a query parameter (`?ref=specnaut&x=1`) is not one, nor a line
+ * end after the organisation's own page.
  */
-const ENCODED_SLASH =
-  /%2F|\\\/|\\u002F|\\x2F|&#0*47(?!\d);?|&#x0*2F(?![\da-f]);?|&sol;|\\|&#0*92(?!\d);?|&#x0*5C(?![\da-f]);?|&bsol;/gi;
+const UNDECODED = new RegExp(
+  `(?<=${BEFORE})(?<!${LOCAL_PARENT})` +
+    String.raw`specnaut(?:\.github\.io\.?(?::\d+)?)?\/*(?:[%\\\t]|&(?:#|\w+;))`,
+  "gi",
+);
 
 /**
  * The repository a match names. A full stop ending the sentence is not part of the name. Homebrew
@@ -76,24 +91,48 @@ function repositoryOf([, brew, name]: RegExpMatchArray): string {
 const MARKDOWN_FILE = /\.md$/;
 const PROSE_BEFORE = /(?:^|[\s"'\x60(\[>])$/;
 
-/** Every link into the organisation `text` carries, each with the repository it names. */
-export function orgLinks(text: string): { link: string; repository: string }[] {
-  const decoded = text.replace(ENCODED_SLASH, "/");
-  return [...decoded.matchAll(ORG_LINK)]
-    .map((match) => ({
-      link: match[0],
-      repository: repositoryOf(match),
-      prose: PROSE_BEFORE.test(decoded.slice(Math.max(0, match.index - 1), match.index)),
-    }))
-    .filter(({ repository, prose }) => !(prose && MARKDOWN_FILE.test(repository)))
-    .map(({ link, repository }) => ({ link, repository }));
+/** A link into the organisation, and why it is refused when it is. */
+interface OrgLink {
+  link: string;
+  repository: string;
+  /** What a refusal says beyond the link: an encoding left over. */
+  hint?: string;
 }
 
-/** Every link in `text` that names a repository off the allow-list. */
+/** Whether `match` is a Markdown file named in prose, which the rule exempts. */
+function namesFileInProse(text: string, match: RegExpExecArray): boolean {
+  const before = text.slice(Math.max(0, match.index - 1), match.index);
+  return PROSE_BEFORE.test(before) && MARKDOWN_FILE.test(repositoryOf(match));
+}
+
+/** The links into the organisation one reading of a text carries, as it reads. */
+export function linksIn(text: string): OrgLink[] {
+  return [...text.matchAll(ORG_LINK)]
+    // A name of dots alone is a dot segment, which the decoded reading resolves.
+    .filter((match) => !/^\.+$/.test(match[2]) && !namesFileInProse(text, match))
+    .map((match) => ({ link: match[0], repository: repositoryOf(match) }));
+}
+
+/**
+ * Every distinct link into the organisation `text` carries, each with the repository it names:
+ * the links the text carries as written, and those a browser reads once it is decoded.
+ */
+export function orgLinks(text: string): OrgLink[] {
+  const browser = joinBroken(decoded(joinBroken(text, "specnaut")), "specnaut");
+  const undecoded = [...browser.matchAll(UNDECODED)].map((match) => ({
+    link: match[0],
+    repository: "",
+    hint: "what follows the organisation's name is still encoded once decoded",
+  }));
+  const all = [...linksIn(text), ...linksIn(browser), ...undecoded];
+  return [...new Map(all.map((link) => [`${link.link}\0${link.repository}`, link])).values()];
+}
+
+/** Every link in `text` that names a repository off the allow-list, with its hint when it has one. */
 export function refusedLinks(text: string): string[] {
   return orgLinks(text)
     .filter(({ repository }) => !PUBLIC_REPOSITORIES.has(repository))
-    .map(({ link }) => link);
+    .map(({ link, hint }) => hint ? `${link} (${hint})` : link);
 }
 
 /** Images are not text: a link inside one is not a link a reader follows. */
@@ -110,7 +149,7 @@ export async function siteFiles(dir: string): Promise<string[]> {
   return files.sort();
 }
 
-/** What a scan read: each file with the number of links into the organisation it carries. */
+/** What a scan read: each file with the number of distinct links into the organisation it carries. */
 export interface Scan {
   links: Map<string, number>;
   /** Every refused link, as `path: link`. */
@@ -157,6 +196,6 @@ if (import.meta.main) {
   }
   const seen = [...result.links.values()].reduce((sum, count) => sum + count, 0);
   console.log(
-    `✓ ${dir}: ${seen} link(s) into the organisation in ${result.links.size} file(s), all public`,
+    `✓ ${dir}: ${seen} distinct link(s) into the organisation in ${result.links.size} file(s), all public`,
   );
 }
