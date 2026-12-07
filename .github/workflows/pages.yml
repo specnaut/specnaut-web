@@ -65,6 +65,14 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+      # The public-links rule that tests/public_links_test.ts applies to the tracked
+      # source, run over what is about to be published: release notes fetched
+      # at build time and values a script assembles are text the source scan
+      # never sees. A link into a repository off the allow-list fails the
+      # publish, and the last deploy stays online.
+      - name: Check public links in the built site
+        run: deno task docs:links
+
       - name: Setup Pages
         uses: actions/configure-pages@v6
 

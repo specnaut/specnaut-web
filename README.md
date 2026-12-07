@@ -33,6 +33,7 @@ scripts/build_values.ts          # every __SPECNAUT_…__ placeholder, incl. the
 scripts/landing.ts               # mirrors docs/site/, assembles its partials, fills its placeholders
 scripts/releases.ts              # every read of the CLI's GitHub Releases
 scripts/changelog.ts             # renders /changelog/, /changelog.md, "Recent releases"
+scripts/public_links.ts          # the public-links rule, run on the source and the built site
 .github/workflows/pages.yml      # build + deploy to GitHub Pages
 ```
 
@@ -55,8 +56,10 @@ instead, so the previous deploy stays online.
 
 `.github/workflows/pages.yml` runs `deno task docs:build` and publishes `docs-dist/` to GitHub Pages
 on every push to `main`, on manual dispatch, and on a daily schedule (so a new CLI release is
-reflected without a push here). The custom domain `specnaut.com` is served from the `CNAME` file the
-build emits into the artifact.
+reflected without a push here). Before publishing, `deno task docs:links` runs the public-links rule
+over `docs-dist/`: a link into a repository of the organisation that is not on its public allow-list
+fails the deploy. The custom domain `specnaut.com` is served from the `CNAME` file the build emits
+into the artifact.
 
 ## Design system
 

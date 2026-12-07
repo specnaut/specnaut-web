@@ -1,44 +1,17 @@
-// This repository is public, so every link it carries into the specnaut
-// GitHub organisation must open for any reader. The list below is an
-// allow-list on purpose: a link to a repository not on it fails, so a new
-// repository is refused until someone checks it is public and adds it here.
+// The public-links rule (scripts/public_links.ts) over every tracked text
+// file, and over the spellings a link into the organisation can take. The same
+// rule runs over the built site in CI (`deno task docs:links`).
 
 import { assert, assertEquals } from "jsr:@std/assert@^1";
-
-/** Lower-case: GitHub resolves an owner and a repository name in any letter case. */
-const PUBLIC_REPOSITORIES = new Set([
-  "specnaut-cli",
-  "specnaut-web",
-  "specnaut-marketplace",
-  "homebrew-tap",
-]);
-
-/**
- * A repository of the organisation, wherever `specnaut/<repo>` stands as a path segment, in any
- * letter case: a github.com or raw-file URL, an SSH remote, the REST API, `gh api repos/…`,
- * `gh repo clone`, a `-R` / `--repo` value quoted or not, a marketplace or plugin name. Matching
- * the segment rather than each spelling is what keeps a spelling nobody listed from failing open.
- * Group 1 is set on a `brew tap`; group 2 is the repository.
- */
-const ORG_LINK = /(?<![\w.-])(brew\s+tap\s+)?specnaut\/([A-Za-z0-9_.-]+)/gi;
-
-/** The repository a match names: Homebrew prefixes a tap's name with `homebrew-`. */
-function repositoryOf([, tap, name]: RegExpMatchArray): string {
-  const repo = name.toLowerCase().replace(/\.git$/, "");
-  return tap && !repo.startsWith("homebrew-") ? `homebrew-${repo}` : repo;
-}
+import { failures, isText, refusedLinks, scan, siteFiles } from "../scripts/public_links.ts";
 
 const ROOT = new URL("../", import.meta.url);
 
-/** Tracked files that carry links into the organisation: the landing page and the install skill. */
-const MUST_READ = ["docs/site/_landing/hero.html", "docs/site/index.html", "docs/SKILL.md"];
-
-/** Every link in `text` that names a repository off the allow-list. */
-function refusedLinks(text: string): string[] {
-  return [...text.matchAll(ORG_LINK)]
-    .filter((match) => !PUBLIC_REPOSITORIES.has(repositoryOf(match)))
-    .map(([link]) => link);
-}
+/**
+ * Tracked files that carry the site's own links into the organisation: the landing page and the
+ * docs. Each must yield a match, so a pattern that misses the site's own spelling fails.
+ */
+const MUST_READ = ["docs/site/_landing/hero.html", "docs/site/index.html", "docs/llms.md"];
 
 /** `git ls-files` with `args`, as paths relative to the repository's root. */
 async function gitFiles(...args: string[]): Promise<string[]> {
@@ -49,33 +22,41 @@ async function gitFiles(...args: string[]): Promise<string[]> {
 }
 
 /**
- * Every tracked text file, images skipped. Tracked, not walked: an ignored or
- * untracked local file would otherwise fail the check on one machine and not
- * in CI. A tracked file deleted from the working tree is not there to read.
+ * Every tracked text file. Tracked, not walked: an ignored or untracked local
+ * file would otherwise fail the check on one machine and not in CI. A tracked
+ * file deleted from the working tree is not there to read.
  */
 async function textFiles(): Promise<string[]> {
   const deleted = new Set(await gitFiles("--deleted"));
-  return (await gitFiles()).filter((path) =>
-    !deleted.has(path) && !/\.(png|jpe?g|webp|ico)$/.test(path)
-  );
+  return (await gitFiles()).filter((path) => !deleted.has(path) && isText(path));
 }
 
 Deno.test("every link into the specnaut organisation names a public repository", async () => {
-  const refused: string[] = [];
-  const read: string[] = [];
-  let seen = 0;
-  for (const path of await textFiles()) {
-    read.push(path);
-    const text = await Deno.readTextFile(new URL(path, ROOT));
-    seen += [...text.matchAll(ORG_LINK)].length;
-    refused.push(...refusedLinks(text).map((link) => `${path}: ${link}`));
+  const result = await scan(await textFiles(), (path) => Deno.readTextFile(new URL(path, ROOT)));
+  for (const path of MUST_READ) {
+    assert((result.links.get(path) ?? 0) > 0, `no link into the organisation was found in ${path}`);
   }
-  // A count alone passes on one stray link; these files carry the site's own links, so a listing
-  // that skips them is broken too.
-  for (const path of MUST_READ) assert(read.includes(path), `${path} was not read`);
-  // The site links to the CLI's repository, so a listing or a pattern that finds nothing is broken.
-  assert(seen > 0, "no link into the organisation was found");
-  assertEquals(refused, [], "links into repositories not on the public allow-list");
+  assertEquals(failures(result), []);
+});
+
+Deno.test("the built-site scan reads every text file under the site, nested ones too", async () => {
+  const files = await siteFiles("docs/site");
+  assert(files.includes("docs/site/_landing/hero.html"), "a nested file was not listed");
+  assert(files.includes("docs/site/landing.js"), "a script was not listed");
+  assert(!files.some((path) => path.endsWith(".png")), "an image was listed as text");
+});
+
+Deno.test("a scan fails on a refused link, and on reading nothing or finding no link", async () => {
+  const off = ["specnaut", "not-on-the-list"].join("/");
+  const refused = await scan(["a.html"], () => Promise.resolve(off));
+  assertEquals(failures(refused), [`not on the public allow-list: a.html: ${off}`]);
+  assertEquals(failures(await scan([], () => Promise.resolve(""))), [
+    "no file was read",
+    "no link into the organisation was found",
+  ]);
+  assertEquals(failures(await scan(["a.html"], () => Promise.resolve("no link"))), [
+    "no link into the organisation was found",
+  ]);
 });
 
 // Built from parts, so this file's own source names no repository off the list.
@@ -86,6 +67,7 @@ const SPELLINGS = [
   (repo: string) => `git clone git@github.com:${ORG}/${repo}.git`,
   (repo: string) => `curl https://api.github.com/repos/${ORG}/${repo}/releases/latest`,
   (repo: string) => `gh release list -R ${ORG}/${repo}`,
+  (repo: string) => `gh release list -R${ORG}/${repo}`,
   (repo: string) => `gh issue list --repo ${ORG}/${repo}`,
   (repo: string) => `gh issue list --repo=${ORG}/${repo}`,
   // GitHub resolves an owner and a repository name in any letter case.
@@ -95,6 +77,20 @@ const SPELLINGS = [
   (repo: string) => `gh issue list --repo='${ORG}/${repo}'`,
   (repo: string) => `gh api repos/${ORG}/${repo}/releases`,
   (repo: string) => `gh repo clone ${ORG}/${repo}`,
+  (repo: string) => `gh api /repos/${ORG}/${repo}/releases`,
+  // After a slash: a host, written with or without its scheme, or any path inside a URL.
+  (repo: string) => `<a href="/x">github.com/${ORG}/${repo}</a>`,
+  (repo: string) => `https://pkg.go.dev/github.com/${ORG}/${repo}`,
+  (repo: string) => `![badge](https://img.shields.io/github/v/release/${ORG}/${repo})`,
+  // A project site on GitHub Pages is served from the repository of the same name.
+  (repo: string) => `https://${ORG}.github.io/${repo}/`,
+  // A slash encoded in a URL, escaped in JSON, or written as an HTML character reference.
+  (repo: string) => `https%3A%2F%2Fgithub.com%2F${ORG}%2F${repo}`,
+  (repo: string) => `https://github.com/${ORG}%2f${repo}`,
+  (repo: string) => `{"url":"https:\\/\\/github.com\\/${ORG}\\/${repo}"}`,
+  (repo: string) => `<a href="https://github.com/${ORG}&#47;${repo}">`,
+  (repo: string) => `<a href="https://github.com/${ORG}&#x2F;${repo}">`,
+  (repo: string) => `<a href="https://github.com/${ORG}&sol;${repo}">`,
 ];
 
 for (const spell of SPELLINGS) {
@@ -109,4 +105,28 @@ Deno.test("a brew tap is checked as the homebrew- repository it names", () => {
   assertEquals(refusedLinks(`brew tap ${ORG}/tap`), [], "the public tap was refused");
   assertEquals(refusedLinks(`brew tap ${ORG}/homebrew-tap`), [], "the public tap was refused");
   assertEquals(refusedLinks(`brew tap ${ORG}/not-on-the-list`).length, 1);
+});
+
+// `brew install <owner>/<tap>/<formula>` installs from the tap, so it names that tap's repository.
+Deno.test("a brew install from a tap is checked as the tap's homebrew- repository", () => {
+  assertEquals(refusedLinks(`brew install ${ORG}/tap/specnaut`), [], "the public tap was refused");
+  assertEquals(refusedLinks(`brew install ${ORG}/not-on-the-list/specnaut`).length, 1);
+});
+
+Deno.test("a full stop ending a sentence is not part of the repository's name", () => {
+  assertEquals(refusedLinks(`See ${ORG}/specnaut-cli.`), [], "the sentence's full stop was read");
+  assertEquals(refusedLinks(`Clone git@github.com:${ORG}/specnaut-cli.git.`), []);
+  assertEquals(refusedLinks(`See ${ORG}/not-on-the-list.`).length, 1);
+});
+
+// Release notes name the CLI's own files, which sit under a directory named after the organisation.
+Deno.test("a file path through a directory named after the organisation is not a link", () => {
+  assertEquals(refusedLinks(`Read .claude/skills/${ORG}/phases/merge.md first.`), []);
+  assertEquals(refusedLinks(`list it in \`.specnaut/addenda/${ORG}/issue.md\``), []);
+  assertEquals(refusedLinks(`Never remove a file under \`<git dir>/${ORG}/review-lock/\`.`), []);
+});
+
+Deno.test("a Markdown file named after the organisation's directory is not a repository", () => {
+  assertEquals(refusedLinks(`If it names a customised ${ORG}/SKILL.md, tell the user.`), []);
+  assertEquals(refusedLinks(`a phase an upgrade renamed (\`${ORG}/tag-version.md\`)`), []);
 });
