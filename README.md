@@ -11,45 +11,54 @@ only the public site and docs.
 ## Layout
 
 ```
+design/                          # the approved mockups, logo and robot crew (the target)
+└── mockups/tw.js                # the Tailwind theme: the site's only styling source
 docs/
 ├── llms.md                      # main documentation (rendered to /docs/, raw at /llms.txt)
 ├── SKILL.md                     # the install skill an agent follows, served at /SKILL.md
-├── site/                        # marketing landing page
-│   ├── index.html               # the landing's shell; the build fills in its sections
-│   ├── _landing/                # one partial per landing section, never published
-│   ├── _shared/                 # partials the generated pages read too (the theme toggle)
-│   ├── styles.css               # shared by every page
-│   ├── landing-*.css            # rules only the landing uses, linked in cascade order
-│   ├── landing.css              # … ending with the roster, Cloud and trust bands
-│   ├── docs.css                 # rules only the generated pages use
-│   ├── changelog.css            # rules only /changelog/ uses
-│   ├── theme.js                 # the footer theme toggle, shared
-│   ├── landing.js               # the landing's copy buttons and harness rotator
-│   └── assets/                  # og-card + agent sprites
+├── site/                        # the static site
+│   ├── index.html               # the home's shell; the build fills in its sections
+│   ├── _landing/                # one partial per home band, never published
+│   ├── _shared/                 # head, sky, bar, footer: read by the home and every page
+│   ├── js/                      # plain ES modules: sky, bar, parallax, copy, board, docs
+│   └── assets/                  # og-card, logo, the crew as WebP
 ├── ops/hosting.md               # how specnaut.com is served + crawler access
 └── cloud-credentials.md
 scripts/build-docs.ts            # the static-site builder (Deno + @deno/gfm)
+scripts/tailwind.ts              # compiles docs-dist/site.css from tw.js (theme.ts loads it)
+scripts/crew.ts, crew_tiers.ts   # the robots as markup, and where they float per width tier
+scripts/bands.ts, board.ts       # the home's lists and the live board, rendered from data
+scripts/fragments.ts             # every fragment a partial places with <!-- generate: … -->
+scripts/page_template.ts         # the shell of /docs/ and /changelog/
+scripts/docs_page.ts             # the docs' frame: contents, article, "On this page"
+scripts/changelog_page.ts        # the changelog's timeline
+scripts/prose.ts                 # how rendered Markdown looks, on its trusted wrapper
 scripts/build_values.ts          # every __SPECNAUT_…__ placeholder, incl. the one install command
 scripts/landing.ts               # mirrors docs/site/, assembles its partials, fills its placeholders
 scripts/releases.ts              # every read of the CLI's GitHub Releases
-scripts/changelog.ts             # renders /changelog/, /changelog.md, "Recent releases"
+scripts/changelog.ts             # /changelog.md, "Recent releases", the release-body sanitizing
 scripts/public_links.ts          # the public-links rule, run on the source and the built site
 scripts/browser_decode.ts        # decodes text as a browser reads a URL, before that rule matches
-.github/workflows/pages.yml      # build + deploy to GitHub Pages
+scripts/crew_images.ts           # re-encodes design/mascot/crew/*.png as the WebP the site serves
+e2e/                             # the browser checks (`deno task test:browser`)
+.github/workflows/pages.yml      # build + check + deploy to GitHub Pages
 ```
 
 ## Build locally
 
 ```bash
-deno task docs:build      # → docs-dist/ (the published artifact)
+deno task docs:build      # → docs-dist/ (the published artifact): the pages, then site.css
+deno task test            # unit tests
+deno task test:browser    # the built site in Chromium; CHROME_PATH names the browser, never downloaded
 ```
 
 The build renders `docs/llms.md` to HTML, publishes `docs/SKILL.md` (the install skill the landing's
-"Copy prompt" names, stamped with the CLI version), mirrors `docs/site/` verbatim, emits the `CNAME`
-for the custom domain, writes `version.json`, and renders the Changelog (`/changelog/` and its
-Markdown twin `/changelog.md`) from every published CLI release. The displayed Specnaut version is
-resolved from the **latest `specnaut/specnaut-cli` release** at build time (the daily Pages workflow
-keeps it current); a local build falls back to this repo's `deno.json` version when offline, and its
+"Copy prompt" names, stamped with the CLI version), mirrors `docs/site/` (its HTML assembled from
+partials and generated fragments), compiles `site.css`, emits the `CNAME` for the custom domain,
+writes `version.json`, and renders the Changelog (`/changelog/` and its Markdown twin
+`/changelog.md`) from every published CLI release. The displayed Specnaut version is resolved from
+the **latest `specnaut/specnaut-cli` release** at build time (the daily Pages workflow keeps it
+current); a local build falls back to this repo's `deno.json` version when offline, and its
 Changelog says the release history is unavailable. In CI an unusable API answer fails the build
 instead, so the previous deploy stays online.
 
@@ -66,9 +75,10 @@ separate `deploy` job, which needs `build`, alone holds the Pages write token an
 
 ## Design system
 
-The site's design tokens (colours, spacing, radii, shadows, motion, breakpoints and type) are the
-custom properties at the top of [`docs/site/styles.css`](docs/site/styles.css), shared by every
-page. UI work on this site uses them rather than new literal values.
+The site is styled by Tailwind only, from the theme in
+[`design/mockups/tw.js`](design/mockups/tw.js); there is no hand-written stylesheet. How the build
+is wired to the shared design system, how the rule is enforced, and every deviation from the mockups
+are in [`DESIGN.md`](DESIGN.md).
 
 ## The install command and the install skill
 
