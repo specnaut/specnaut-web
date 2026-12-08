@@ -375,11 +375,10 @@ specnaut login                             # authenticate this machine (alias fo
 
 `specnaut login` runs a **browser device-authorization flow** (like `gh auth login`): it prints a
 one-time code + verification URL, opens your browser, waits for you to approve, then stores an
-access
-
-- refresh token securely and links the project to a Cloud project. Credentials go to the **OS
-  keychain** when a keyring is reachable, otherwise a `0600` file at `~/.specnaut/credentials.json`;
-  they are keyed by deployment URL, so one machine can hold tokens for several deployments.
+access and refresh token securely and links the project to a Cloud project. Credentials go to the
+**OS keychain** when a keyring is reachable, otherwise a `0600` file at
+`~/.specnaut/credentials.json`; they are keyed by deployment URL, so one machine can hold tokens for
+several deployments.
 
 Before opening the browser, login **prints the target server and where the URL came from**, and asks
 for confirmation the first time you authenticate against a URL that came from a project's
@@ -405,6 +404,107 @@ Add `--api-url <url>` to any of these to target a specific deployment. **Headles
 `SPECNAUT_CLOUD_TOKEN` environment variable to a Cloud API token to skip the browser flow, for CI
 and unattended VMs. It goes only to Specnaut Cloud or the deployment `SPECNAUT_CLOUD_API_URL` names,
 never to an `api_url` a repository sets; when refused, Specnaut warns and uses your own login there.
+
+### Specnaut Cloud API: agent attribution
+
+When agents work a Cloud backlog, the Cloud API can say **which agent did what**: credit a write to
+the agent that made it, show what each agent is doing on a task right now, and record each
+reviewer's verdict. This is the wire contract a client follows. It is **additive**: a client that
+sends none of it is answered exactly as before.
+
+**Authentication** is the same bearer token as the rest of `/api/v1`.
+
+**The seat.** A _seat_ is the role an agent plays, named by the client: lowercase letters and digits
+in hyphen-joined words, a letter first, at most 40 characters — for example `developer`,
+`code-reviewer`, `security-expert`. Anything else is answered `400`.
+
+#### Credit a write to a seat: `X-Specnaut-Agent`
+
+`X-Specnaut-Agent: <seat>` is an optional request header on:
+
+- `POST`, `PATCH` and `DELETE` `/api/v1/tasks`
+- `POST` `/api/v1/comments`
+
+The activity the write records is credited to that seat; the actor stays the token's owner. A
+malformed seat is answered `400` and nothing is written. Every other route ignores the header.
+
+#### What a seat is doing: `PUT /api/v1/tasks/agent-status`
+
+```json
+{
+  "projectKey": "ACME",
+  "number": 42,
+  "agent": "developer",
+  "state": "working",
+  "line": "Writing the failing test for the export endpoint"
+}
+```
+
+- `state` is `"working"` or `"idle"`.
+- `line` is optional: what the seat is doing, one line of at most 120 characters with no control
+  characters. It is trimmed.
+- **Working holds for 30 minutes**, until `expiresAt` (ISO-8601, UTC). A client still at work sends
+  `working` again within that window; a seat the API stops hearing from reads as idle once the
+  window runs out.
+- `idle` on a seat that is already idle is also `200`.
+
+It answers `200`:
+
+```json
+{
+  "ok": true,
+  "status": {
+    "number": 42,
+    "agent": "developer",
+    "state": "working",
+    "line": "Writing the failing test for the export endpoint",
+    "expiresAt": "<ISO-8601 timestamp, UTC>"
+  }
+}
+```
+
+`line` and `expiresAt` are optional in the answer.
+
+#### A reviewer's verdict: `PUT /api/v1/tasks/review-verdict`
+
+```json
+{
+  "projectKey": "ACME",
+  "number": 42,
+  "agent": "code-reviewer",
+  "verdict": "needs_followup",
+  "counts": { "critical": 0, "high": 0, "medium": 2, "low": 3 }
+}
+```
+
+- `verdict` is `"pass"`, `"fail"` or `"needs_followup"`.
+- `counts` is optional, and so is each of its keys `critical`, `high`, `medium` and `low`. Each is a
+  whole number from 0 to 10000; an absent count is 0; any other key is answered `400`.
+- A new verdict from the same seat **replaces** its previous one.
+
+It answers `200`:
+
+```json
+{
+  "ok": true,
+  "verdict": {
+    "number": 42,
+    "agent": "code-reviewer",
+    "verdict": "needs_followup",
+    "counts": { "critical": 0, "high": 0, "medium": 2, "low": 3 }
+  }
+}
+```
+
+#### Errors from both `PUT`s
+
+Besides the `400` above for a malformed seat or `counts`:
+
+| Status | When                                                                                                            |
+| ------ | --------------------------------------------------------------------------------------------------------------- |
+| `403`  | `{ "error": "forbidden" }` — the token has no role on the project, or a viewer's; a commenter's right is needed |
+| `404`  | The project has no task with that `number`                                                                      |
+| `409`  | The project is archived                                                                                         |
 
 ### Run `init` non-interactively (CI / scripts)
 
