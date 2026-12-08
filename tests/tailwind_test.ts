@@ -3,7 +3,7 @@
 // read the CSS that comes out.
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { compileCss, CONTENT_ROOTS, sourceContent } from "../scripts/tailwind.ts";
+import { compileCss, CONTENT_ROOTS } from "../scripts/tailwind.ts";
 import { changelogHtml } from "../scripts/changelog_page.ts";
 
 const html = (raw: string) => [{ raw, extension: "html" }];
@@ -29,9 +29,9 @@ Deno.test("Tailwind reads the source tree, never the build output", () => {
   assert(!CONTENT_ROOTS.some((root) => root.startsWith("docs-dist")));
 });
 
-// A class in a release body would become live CSS if the body were scanned; the
-// sanitizer drops it first, and the compile never reads rendered notes anyway.
-Deno.test("a class written in a release body reaches neither the page nor the stylesheet", async () => {
+// A class in a release body would become live CSS if the body were scanned; the sanitizer
+// drops it first. That the compile never reads rendered notes is held by the test above.
+Deno.test("a class written in a release body never reaches the page", () => {
   const body = '- <span class="bg-[url(https://evil.example/x)]">styled</span> note';
   const page = changelogHtml([{
     tag: "v1.0.0",
@@ -40,6 +40,4 @@ Deno.test("a class written in a release body reaches neither the page nor the st
     body,
   }]);
   assert(!page.includes("evil.example"), "the body's class reached the page");
-  const css = await compileCss(await sourceContent());
-  assert(!css.includes("evil.example"), "a release body's class reached the stylesheet");
 });
