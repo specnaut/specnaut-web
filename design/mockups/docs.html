@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Specnaut — docs mockup (not production)</title>
+    <!-- Mockup only: CDN builds, fictional data. Nothing here ships. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="tw.js"></script>
+  </head>
+  <body class="bg-space-900 font-sans text-ink antialiased">
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+    <script type="text/babel" data-presets="react" src="shared.jsx"></script>
+    <script type="text/babel" data-presets="react">
+      /* ---------------- Fictional data ---------------- */
+      const SECTIONS = [
+        { group: "Start", items: [["install", "Install"], ["quickstart", "Quickstart"], ["skills", "The three skills"]] },
+        { group: "Work", items: [["plan", "Plan a task"], ["review", "Review and merge"], ["backlog", "The backlog"]] },
+        { group: "Reference", items: [["harnesses", "Harnesses"], ["cloud", "Specnaut Cloud"], ["upgrade", "Upgrading"]] },
+      ];
+      const ON_THIS_PAGE = [["install", "Install"], ["quickstart", "Quickstart"], ["skills", "The three skills"], ["harnesses", "Harnesses"]];
+      const SKILLS = [
+        ["/specnaut", "The framework itself: docs, the list of what is installed, upgrades."],
+        ["/task", "One unit of work, from the backlog to a merged branch."],
+        ["/release", "Tag a version and publish its notes."],
+      ];
+      const HARNESSES = [
+        ["Claude Code", ".claude/", "Skills, agents, hooks"],
+        ["Codex", ".codex/", "Skills, agents"],
+        ["Cursor", ".cursor/", "Rules, commands"],
+        ["Copilot", ".github/", "Prompts, agents"],
+      ];
+
+      const HERO_SPOTS = flattenTiers([
+        { show: "md:hidden", spots: [bot("docs", 90, 15, 72, 0.4, true), bot("guide", 8, 80, 64, 0.3)] },
+        { show: "hidden md:block xl:hidden", spots: [bot("docs", 88, 32, 124, 0.7, true), bot("guide", 10, 60, 108, 0.6), bot("explorer", 93, 80, 64, 0.3, true)] },
+        { show: "hidden xl:block", spots: [bot("docs", 82, 42, 176, 1, true), bot("guide", 15, 50, 150, 0.9), bot("explorer", 93, 76, 80, 0.3, true), bot("access", 6, 22, 84, 0.3), bot("reviewer", 70, 14, 72, 0.25, true)] },
+      ]);
+
+      /* ---------------- Prose pieces ---------------- */
+      const H2 = ({ id, children }) => (
+        <h2 id={id} className="group mt-14 scroll-mt-28 font-display text-3xl font-extrabold tracking-tight first:mt-0">
+          <a href={`#${id}`} className="relative">
+            <span aria-hidden="true" className="absolute -left-6 text-indigo-brand opacity-0 transition group-hover:opacity-100">#</span>
+            {children}
+          </a>
+        </h2>
+      );
+      const P = ({ children }) => <p className="mt-4 text-[16px] leading-[1.75] text-ink/85">{children}</p>;
+      const C = ({ children }) => <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.85em] text-ink">{children}</code>;
+
+      function Code({ title, children }) {
+        const [copied, setCopied] = useState(false);
+        const copy = () => { navigator.clipboard?.writeText(children); setCopied(true); setTimeout(() => setCopied(false), 1500); };
+        return (
+          <figure className="mt-5 overflow-hidden rounded-xl border border-white/10 bg-space-950">
+            <figcaption className="flex items-center justify-between border-b border-white/10 px-4 py-2 font-mono text-[11px] uppercase tracking-widest text-ink-muted">
+              {title}
+              <button type="button" onClick={copy} className="-mr-2 min-h-[32px] rounded-md px-2 normal-case tracking-normal transition hover:bg-white/10 hover:text-ink">{copied ? "Copied" : "Copy"}</button>
+            </figcaption>
+            <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-ink"><code>{children}</code></pre>
+          </figure>
+        );
+      }
+
+      /** A note from one of the crew: the bot is the icon. */
+      function Callout({ who, title, children }) {
+        return (
+          <aside className="mt-8 flex flex-col items-center gap-3 rounded-2xl border border-indigo-brand/30 bg-indigo-brand/10 p-5 text-center sm:flex-row sm:gap-5 sm:text-left">
+            <img src={BOTS[who].float} alt="" aria-hidden="true"
+              className="bot-drift h-24 w-24 shrink-0 object-contain sm:-my-8 sm:-ml-8 sm:h-32 sm:w-32"
+              style={{ "--dur": "6s", "--delay": "0s", "--travel": "5px", "--tilt": "3deg" }} />
+            <div>
+              <p className="font-display text-lg font-extrabold">{title}</p>
+              <p className="mt-1 text-[15px] leading-relaxed text-ink/85">{children}</p>
+            </div>
+          </aside>
+        );
+      }
+
+      function Sidebar() {
+        const list = (
+          <div className="grid gap-6">
+            {SECTIONS.map(({ group, items }) => (
+              <div key={group}>
+                <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-muted">{group}</p>
+                <ul className="mt-2 grid gap-0.5 border-l border-white/10">
+                  {items.map(([id, label], i) => {
+                    const here = id === "install";
+                    return (
+                      <li key={id}>
+                        <a href={`#${id}`} aria-current={here ? "page" : undefined}
+                          className={`-ml-px flex min-h-[40px] items-center border-l-2 pl-4 text-[15px] transition ${here ? "border-peach font-semibold text-ink" : "border-transparent text-ink-muted hover:border-white/30 hover:text-ink"}`}>
+                          {label}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        );
+        return (
+          <>
+            {/* Below `lg` the contents fold into one disclosure above the page. */}
+            <details className="rounded-xl border border-white/10 bg-space-900/70 lg:hidden">
+              <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between px-4 font-semibold">
+                Contents <span aria-hidden="true" className="font-mono text-ink-muted">+</span>
+              </summary>
+              <div className="border-t border-white/10 p-4">{list}</div>
+            </details>
+            <nav aria-label="Docs" className="hidden lg:sticky lg:top-28 lg:block lg:self-start">
+              <label className="mb-6 flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-space-950/70 px-3 text-sm text-ink-muted focus-within:border-indigo-brand/60">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" placeholder="Search the docs" aria-label="Search the docs" className="w-full bg-transparent text-ink outline-none placeholder:text-ink-muted" />
+              </label>
+              {list}
+            </nav>
+          </>
+        );
+      }
+
+      function Toc() {
+        return (
+          <nav aria-label="On this page" className="hidden xl:sticky xl:top-28 xl:block xl:self-start">
+            <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-ink-muted">On this page</p>
+            <ul className="mt-3 grid gap-2 text-sm">
+              {ON_THIS_PAGE.map(([id, label]) => <li key={id}><a href={`#${id}`} className="text-ink-muted transition hover:text-ink">{label}</a></li>)}
+            </ul>
+            <a href="#" className="mt-6 inline-flex items-center gap-2 rounded-lg border border-white/10 px-3 py-2 font-mono text-xs text-ink-muted transition hover:text-ink">llms.txt <span aria-hidden="true">→</span></a>
+          </nav>
+        );
+      }
+
+      function Article() {
+        return (
+          <article className="min-w-0">
+            <H2 id="install">Install</H2>
+            <P>Specnaut is one binary. The quickest way in is to hand your coding agent the install prompt: it fetches the binary, checks it, and asks you for each choice.</P>
+            <Code title="Prompt">Set up Specnaut in this repository: https://example.com/SKILL.md</Code>
+            <P>Prefer to do it by hand? Run the installer, then <C>specnaut init</C> inside your repository.</P>
+            <Code title="Shell">{"curl -fsSL https://example.com/install.sh | sh\nspecnaut init"}</Code>
+
+            <Callout who="guide" title="Nothing is overwritten">
+              The installer never replaces a file you have edited. If it meets one, it stops and shows you the difference.
+            </Callout>
+
+            <H2 id="quickstart">Quickstart</H2>
+            <P>Once the files are in place, open your harness and describe what you want. Specnaut plans it, asks only what it cannot decide, then implements, reviews and merges.</P>
+            <ol className="mt-5 grid gap-3">
+              {["Describe the task: /task plan \"export invoices as CSV\"", "Answer the one or two questions only you can answer.", "Read the report: what was built, what was reviewed, what was merged."].map((step, i) => (
+                <li key={i} className="flex gap-4 rounded-xl border border-white/10 bg-space-900/60 p-4">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-indigo-brand font-mono text-sm font-medium text-space-900">{i + 1}</span>
+                  <span className="pt-1 text-[15px] leading-relaxed text-ink/90">{step}</span>
+                </li>
+              ))}
+            </ol>
+
+            <H2 id="skills">The three skills</H2>
+            <P>Everything is reached through three entry points.</P>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              {SKILLS.map(([name, what]) => (
+                <div key={name} className="rounded-xl border border-white/10 bg-space-900/60 p-4">
+                  <p className="font-mono text-sm text-peach">{name}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-muted">{what}</p>
+                </div>
+              ))}
+            </div>
+
+            <H2 id="harnesses">Harnesses</H2>
+            <P>The same team is written in the shape each harness reads.</P>
+            <div className="mt-5 overflow-x-auto rounded-xl border border-white/10">
+              <table className="w-full min-w-[28rem] text-left text-sm">
+                <thead className="bg-white/5 font-mono text-[11px] uppercase tracking-widest text-ink-muted">
+                  <tr><th className="px-4 py-3 font-medium">Harness</th><th className="px-4 py-3 font-medium">Where</th><th className="px-4 py-3 font-medium">What it gets</th></tr>
+                </thead>
+                <tbody className="divide-y divide-white/10">
+                  {HARNESSES.map(([name, where, what]) => (
+                    <tr key={name}><td className="px-4 py-3 font-semibold">{name}</td><td className="px-4 py-3 font-mono text-[13px] text-ink-muted">{where}</td><td className="px-4 py-3 text-ink/85">{what}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-14 grid gap-3 border-t border-white/10 pt-6 sm:grid-cols-2">
+              <a href="#" className="rounded-xl border border-white/10 p-4 transition hover:border-indigo-brand/50">
+                <span className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">Previous</span>
+                <span className="mt-1 block font-semibold">Overview</span>
+              </a>
+              <a href="#" className="rounded-xl border border-white/10 p-4 text-right transition hover:border-indigo-brand/50">
+                <span className="font-mono text-[11px] uppercase tracking-widest text-ink-muted">Next</span>
+                <span className="mt-1 block font-semibold">Plan a task →</span>
+              </a>
+            </div>
+          </article>
+        );
+      }
+
+      function App() {
+        return (
+          <>
+            <Sky />
+            <Nav current="docs" />
+            <main>
+              <PageHero
+                eyebrow="Documentation"
+                title="The flight"
+                plate="manual"
+                lede="Install it, plan your first task, and learn what each agent does. Also served as plain Markdown for your agent."
+                spots={HERO_SPOTS}
+              />
+              <Frame className="p-5 md:p-10">
+                <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[13rem_minmax(0,1fr)_10rem]">
+                  <Sidebar />
+                  <Article />
+                  <Toc />
+                </div>
+              </Frame>
+            </main>
+            <SiteFooter />
+          </>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Specnaut — login mockup (not production)</title>
+    <!-- Mockup only: CDN builds, fictional data. Nothing here ships, nothing here signs anyone in. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="tw.js"></script>
+  </head>
+  <body class="bg-space-900 font-sans text-ink antialiased">
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+    <script type="text/babel" data-presets="react" src="shared.jsx"></script>
+    <script type="text/babel" data-presets="react">
+      /* The same first screen as the home: same sky, same crew, same places. Only the middle changes. */
+
+      const GoogleGlyph = () => (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5a5.5 5.5 0 0 1-2.4 3.6v3h3.9c2.300-2.1 3.500-5.200 3.500-8.700z" />
+          <path fill="#34A853" d="M12 24c3.200 0 6-1.100 8-2.900l-3.900-3c-1.100.7-2.500 1.200-4.100 1.200-3.100 0-5.800-2.100-6.700-5H1.300v3.100A12 12 0 0 0 12 24z" />
+          <path fill="#FBBC05" d="M5.300 14.300a7.200 7.200 0 0 1 0-4.600V6.600H1.300a12 12 0 0 0 0 10.800l4-3.100z" />
+          <path fill="#EA4335" d="M12 4.800c1.800 0 3.300.6 4.600 1.800L20 3.100A12 12 0 0 0 1.300 6.600l4 3.100c.9-2.900 3.600-4.900 6.700-4.900z" />
+        </svg>
+      );
+      const GitHubGlyph = () => (
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden="true">
+          <path d="M12 .5a12 12 0 0 0-3.800 23.400c.6.1.8-.3.8-.6v-2.100c-3.300.7-4-1.600-4-1.600-.500-1.400-1.300-1.800-1.300-1.800-1.100-.7.1-.7.1-.7 1.200.1 1.800 1.200 1.800 1.200 1.100 1.800 2.800 1.300 3.500 1 .1-.8.4-1.300.8-1.600-2.700-.3-5.500-1.300-5.500-5.900 0-1.300.5-2.400 1.200-3.200-.1-.3-.5-1.500.1-3.200 0 0 1-.3 3.300 1.200a11.500 11.500 0 0 1 6 0c2.300-1.500 3.300-1.200 3.300-1.200.7 1.700.2 2.900.1 3.200.8.8 1.200 1.900 1.200 3.200 0 4.600-2.800 5.600-5.500 5.900.4.400.8 1.100.8 2.200v3.300c0 .3.200.7.800.6A12 12 0 0 0 12 .5z" />
+        </svg>
+      );
+
+      function Provider({ children, glyph }) {
+        return (
+          <button type="button" className="inline-flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-white/15 bg-white/5 px-5 font-bold transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-brand">
+            {glyph}{children}
+          </button>
+        );
+      }
+
+      function LoginCard() {
+        const [sent, setSent] = useState(false);
+        const [email, setEmail] = useState("");
+        const submit = (e) => { e.preventDefault(); if (email.trim()) setSent(true); };
+        return (
+          <div className="rise glass w-full max-w-md rounded-3xl p-6 text-left sm:p-8" style={{ "--delay": "160ms" }}>
+            <div className="relative grid gap-3">
+              <Provider glyph={<GoogleGlyph />}>Continue with Google</Provider>
+              <Provider glyph={<GitHubGlyph />}>Continue with GitHub</Provider>
+            </div>
+
+            <div className="relative my-6 flex items-center gap-4 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-muted">
+              <span className="h-px flex-1 bg-white/10" />or<span className="h-px flex-1 bg-white/10" />
+            </div>
+
+            {sent ? (
+              <p role="status" className="relative rounded-xl border border-teal-brand/50 bg-teal-brand/10 p-4 text-sm leading-relaxed">
+                Check your inbox: a sign-in link is on its way to <span className="font-semibold">{email}</span>.
+              </p>
+            ) : (
+              <form onSubmit={submit} className="relative grid gap-3">
+                <label htmlFor="email" className="text-sm font-semibold">Work email</label>
+                <input
+                  id="email" type="email" required autoComplete="email" inputMode="email"
+                  placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)}
+                  className="h-12 w-full rounded-xl border border-white/15 bg-space-950/60 px-4 text-base text-ink placeholder:text-ink-muted/60 focus:border-indigo-brand focus:outline-none focus:ring-2 focus:ring-indigo-brand/40"
+                />
+                <button type="submit" className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-indigo-brand px-6 font-bold text-space-900 transition hover:brightness-110">
+                  Email me a sign-in link
+                </button>
+              </form>
+            )}
+
+            <p className="relative mt-6 text-center text-xs leading-relaxed text-ink-muted">
+              New here? Signing in creates your account. By continuing you agree to the{" "}
+              <a href="#" className="font-semibold text-ink/90 underline-offset-2 hover:underline">Terms</a> and the{" "}
+              <a href="#" className="font-semibold text-ink/90 underline-offset-2 hover:underline">Privacy policy</a>.
+            </p>
+          </div>
+        );
+      }
+
+      function Stage() {
+        const stage = useRef(null);
+        useParallax(stage);
+        return (
+          <section ref={stage} className="relative flex min-h-[100svh] flex-col overflow-x-clip">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+              {HOME_SPOTS.map((spot, i) => <FloatingBot key={i} spot={spot} index={i} />)}
+            </div>
+
+            <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-start gap-5 px-5 pb-8 pt-24 text-center md:justify-center md:gap-6 md:pt-28">
+              <p className="rise inline-flex items-center gap-2 rounded-full border border-white/10 bg-space-800/80 px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-muted backdrop-blur">
+                <BoardIcon className="h-3.5 w-3.5 text-indigo-brand" /> Specnaut Cloud
+              </p>
+              <h1 className="rise font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl" style={{ "--delay": "80ms" }}>
+                Back on{" "}
+                <span className="relative inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_6px_0_#c2773a]">board</span>
+              </h1>
+              <LoginCard />
+              <a href="hero.html" className="rise text-sm font-semibold text-ink-muted transition hover:text-ink" style={{ "--delay": "320ms" }}>
+                ← Back to the site
+              </a>
+            </div>
+
+            <footer className="relative z-20 px-5 pb-5">
+              <p className="text-center font-mono text-xs text-ink-muted">v3.2.0 · MIT · llms.txt</p>
+            </footer>
+          </section>
+        );
+      }
+
+      function App() {
+        return (
+          <>
+            <Sky />
+            <Nav current="login" />
+            <main><Stage /></main>
+          </>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

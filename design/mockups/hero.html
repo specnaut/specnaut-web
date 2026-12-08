@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Specnaut — hero mockup (not production)</title>
+    <!-- Mockup only: CDN builds, fictional data. Nothing here ships. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="tw.js"></script>
+  </head>
+  <body class="bg-space-900 font-sans text-ink antialiased">
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+    <script type="text/babel" data-presets="react" src="shared.jsx"></script>
+    <script type="text/babel" data-presets="react">
+      /* ---------------- Fictional data ---------------- */
+      const DATA = {
+        version: "v3.2.0",
+        // The newest release, linked to the changelog: the build would fill the number in.
+        badge: { tag: "NEW", text: "Specnaut v3.2.0 is out", action: "See what changed" },
+        title: { before: "Your AI agent team, ready for", plate: "lift-off" },
+        lede:
+          "A spec-first framework for your coding agent: plan, implement, review, merge. " +
+          "One binary in your repo, and a cloud board when the team grows.",
+        // One prompt for every harness: the Markdown it links asks the agent which one it is.
+        prompt: "Set up Specnaut in this repository: https://example.com/SKILL.md",
+        harnesses: ["Claude Code", "Cursor", "Codex", "Copilot", "OpenCode", "Antigravity"],
+        chain: ["plan", "implement", "review", "merge"],
+      };
+
+      function Pill({ badge }) {
+        return (
+          <a href="changelog.html" className="rise inline-flex items-center gap-3 rounded-full border border-white/10 bg-space-800/80 py-1.5 pl-1.5 pr-4 text-sm backdrop-blur">
+            <span className="rounded-full bg-indigo-brand px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-widest text-space-900">{badge.tag}</span>
+            <span className="text-ink-muted">{badge.text}</span>
+            <span className="hidden font-semibold sm:inline">{badge.action} →</span>
+          </a>
+        );
+      }
+
+      function AgentPrompt({ prompt }) {
+        const [copied, setCopied] = useState(false);
+        const copy = () => {
+          navigator.clipboard?.writeText(prompt);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        };
+        return (
+          <button
+            type="button"
+            onClick={copy}
+            className="rise group flex min-h-[48px] w-full max-w-xl items-center gap-3 rounded-xl border border-white/10 bg-space-950/80 px-4 text-left font-mono text-[13px] text-ink-muted backdrop-blur transition hover:border-indigo-brand/60"
+            style={{ "--delay": "320ms" }}
+          >
+            <span aria-hidden="true" className="text-peach">✦</span>
+            <span className="min-w-0 flex-1 truncate text-ink">{prompt}</span>
+            <span className="shrink-0 rounded-md bg-white/5 px-2 py-1 text-[11px] font-medium text-ink-muted group-hover:text-ink">
+              {copied ? "Copied" : "Copy prompt"}
+            </span>
+          </button>
+        );
+      }
+
+      /** The whole pitch of the framework, in four words. */
+      function Chain({ steps }) {
+        return (
+          <ol className="rise flex items-center justify-center gap-1 font-mono text-[11px] text-ink-muted sm:gap-2 sm:text-xs" style={{ "--delay": "420ms" }}>
+            {steps.map((step, i) => (
+              <li key={step} className="flex items-center gap-1 sm:gap-2">
+                <span className="rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-ink sm:px-2">/{step}</span>
+                {i < steps.length - 1 && <span aria-hidden="true" className="text-indigo-brand">→</span>}
+              </li>
+            ))}
+          </ol>
+        );
+      }
+
+      function Hero() {
+        const stage = useRef(null);
+        useParallax(stage);
+        const { badge, title, lede, prompt, harnesses, chain } = DATA;
+        return (
+          <section ref={stage} className="relative flex min-h-[100svh] flex-col overflow-x-clip">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10">
+              {HOME_SPOTS.map((spot, i) => <FloatingBot key={i} spot={spot} index={i} />)}
+            </div>
+
+            <div className="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-start gap-5 px-5 pb-8 pt-24 text-center md:justify-center md:gap-6 md:pt-28">
+              <Pill badge={badge} />
+              <h1 className="rise font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-tight sm:text-6xl lg:text-7xl" style={{ "--delay": "80ms" }}>
+                {title.before}{" "}
+                <span className="relative inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_6px_0_#c2773a]">
+                  {title.plate}
+                </span>
+              </h1>
+              <p className="rise max-w-xl text-pretty text-base leading-relaxed text-ink-muted md:text-lg" style={{ "--delay": "160ms" }}>
+                {lede}
+              </p>
+              <div className="rise flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--delay": "240ms" }}>
+                {/* Cloud leads: it is the product. The glyph says what opens: a board. */}
+                <a href="login.html" className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-indigo-brand px-6 font-bold text-space-900 transition hover:brightness-110">
+                  <BoardIcon className="h-[18px] w-[18px]" /> Open the board
+                </a>
+                <a href="docs.html" className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 font-bold backdrop-blur transition hover:bg-white/10">
+                  Read the docs
+                </a>
+              </div>
+              <div className="flex w-full max-w-xl flex-col items-center gap-2">
+                <AgentPrompt prompt={prompt} />
+                <p className="rise text-xs text-ink-muted" style={{ "--delay": "360ms" }}>
+                  Paste it into your coding agent. It installs Specnaut and asks you for each choice.
+                </p>
+              </div>
+              <Chain steps={chain} />
+            </div>
+
+            <footer className="relative z-20 px-5 pb-5">
+              <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-ink-muted md:flex-row">
+                <ul className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+                  <li className="font-mono uppercase tracking-widest text-ink-muted/70">Works with</li>
+                  {harnesses.map((h) => <li key={h} className="font-semibold text-ink/80">{h}</li>)}
+                </ul>
+                <p className="hidden font-mono md:block">{DATA.version} · MIT · llms.txt</p>
+              </div>
+            </footer>
+          </section>
+        );
+      }
+
+
+      /* ---------------- Below the first screen (fictional copy) ---------------- */
+      const WHY = [
+        { pain: "Agents drift", cure: "A plan is written and agreed before a line of code. The agent builds that, not its own idea of it." },
+        { pain: "Reviews get skipped", cure: "Every change passes a review seat and a security seat. Nothing merges on a hunch." },
+        { pain: "Nobody remembers why", cure: "The spec, the decisions and the verdict stay in your repository, next to the code." },
+      ];
+      const FLIGHT = [
+        { step: "plan", who: "planner", title: "Plan", text: "You describe the task. Specnaut writes the spec and asks only what it cannot decide for you." },
+        { step: "implement", who: "developer", title: "Implement", text: "The developer agent builds the plan, test first, on its own branch." },
+        { step: "review", who: "reviewer", title: "Review", text: "Reviewers read the diff: quality, security, and whatever else the change calls for." },
+        { step: "merge", who: "rocket", title: "Merge", text: "Green and reviewed, it lands. You read a short report of what went out." },
+      ];
+      const ROSTER = [
+        ["developer", "Developer", "Builds the plan."],
+        ["owner", "Product owner", "Keeps the backlog."],
+        ["guide", "Guide", "Answers questions about the tool."],
+        ["reviewer", "Code reviewer", "Reads every diff."],
+        ["architect", "Architect", "Guards the structure."],
+        ["security", "Security", "Looks for the weak spot."],
+        ["performance", "Performance", "Watches the hot path."],
+        ["access", "Accessibility", "Makes it usable by all."],
+        ["dependency", "Dependencies", "Checks what you pull in."],
+      ];
+      /* The board's columns, and who holds a card while it sits in each. */
+      const COLUMNS = [
+        { name: "Backlog", tone: "bg-white/30", who: "owner", cap: 3 },
+        { name: "In progress", tone: "bg-indigo-brand", who: "developer", cap: 2 },
+        { name: "Review", tone: "bg-peach", who: "reviewer", cap: 2 },
+        { name: "Done", tone: "bg-teal-brand", who: null, cap: 3 },
+      ];
+      /* Fictional tasks, dealt in a loop. Titles stay short: a card is one line tall. */
+      const TASK_POOL = [
+        ["Export invoices as CSV", "feature"], ["Rate-limit the public API", "security"],
+        ["Dark theme for the editor", "feature"], ["Faster first paint", "perf"],
+        ["Keyboard path at checkout", "a11y"], ["Upgrade the payment client", "chore"],
+        ["Retry failed webhooks", "fix"], ["Search across projects", "feature"],
+        ["Rotate the signing keys", "security"], ["Trim the image bundle", "perf"],
+        ["Label every form field", "a11y"], ["Paginate the audit log", "feature"],
+      ];
+      const DONE_BEFORE = 12; // What the Done count reads before the first card lands in it.
+
+      /**
+       * A big bot beside a section. From `lg` it stands in the flow, in its own column. Below
+       * `lg` it is a small figure pinned to the band's top corner: it never takes a row of
+       * its own, and the eyebrow under it is short enough to clear it. `inline` keeps it in
+       * the flow at every width, for a centred band.
+       */
+      function BigBot({ who, className = "", flip = false, inline = false }) {
+        const size = inline
+          ? "mx-auto h-28 w-28 sm:h-36 sm:w-36 lg:h-64 lg:w-64"
+          : "absolute right-4 top-4 h-20 w-20 sm:right-8 sm:top-6 sm:h-28 sm:w-28 lg:static lg:mx-auto lg:h-[22rem] lg:w-[22rem] xl:h-[26rem] xl:w-[26rem]";
+        return (
+          <img src={BOTS[who].float} alt="" aria-hidden="true"
+            className={`bot-drift pointer-events-none object-contain drop-shadow-[0_24px_40px_rgba(91,106,240,0.35)] ${size} ${className}`}
+            style={{ "--dur": "7s", "--delay": "0s", "--travel": "8px", "--tilt": "3deg", scale: flip ? "-1 1" : undefined }} />
+        );
+      }
+
+      function SectionHead({ eyebrow, title, plate, children, center = false }) {
+        return (
+          <div className={center ? "mx-auto max-w-2xl text-center" : "max-w-xl"}>
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-indigo-brand">{eyebrow}</p>
+            <h2 className="mt-3 font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">
+              {title}{plate && <> <span className="inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_5px_0_#c2773a]">{plate}</span></>}
+            </h2>
+            {children && <p className="mt-5 text-pretty text-base leading-relaxed text-ink-muted md:text-lg">{children}</p>}
+          </div>
+        );
+      }
+
+      /** A band below the hero: text on one side, one big bot on the other; stacked below `lg`. */
+      function Band({ id, bot: who, side = "right", children }) {
+        return (
+          <section id={id} className="relative scroll-mt-24 px-5 py-20 md:py-28">
+            <div className={`mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)] items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16 ${side === "left" ? "lg:[&>*:first-child]:order-2" : ""}`}>
+              <div className="min-w-0">{children}</div>
+              <BigBot who={who} flip={side === "left"} />
+            </div>
+          </section>
+        );
+      }
+
+      function Why() {
+        return (
+          <Band id="why" bot="classic-03" side="right">
+            <SectionHead eyebrow="Why it exists" title="A prompt is not a" plate="process">
+              A coding agent is fast, and fast in the wrong direction is expensive. Specnaut gives it the
+              routine a careful team already follows.
+            </SectionHead>
+            <ul className="mt-8 grid gap-3">
+              {WHY.map(({ pain, cure }) => (
+                <li key={pain} className="rounded-2xl border border-white/10 bg-space-800/70 p-5 backdrop-blur">
+                  <p className="font-display text-xl font-extrabold"><span className="text-ink-muted line-through decoration-peach decoration-2">{pain}</span></p>
+                  <p className="mt-1.5 text-[15px] leading-relaxed text-ink/85">{cure}</p>
+                </li>
+              ))}
+            </ul>
+          </Band>
+        );
+      }
+
+      function Flight() {
+        return (
+          <section id="how" className="relative scroll-mt-24 px-5 py-20 md:py-28">
+            <div className="mx-auto max-w-6xl">
+              <SectionHead center eyebrow="How a task flies" title="Four phases, one" plate="command">
+                You give the order once. The chain carries it from an idea to a merged branch, and stops only for a question that is yours to answer.
+              </SectionHead>
+              <ol className="mt-16 grid gap-x-5 gap-y-16 sm:grid-cols-2 lg:grid-cols-4">
+                {FLIGHT.map(({ step, who, title, text }, i) => (
+                  <li key={step} className="relative rounded-2xl border border-white/10 bg-space-800/70 p-5 pt-16 backdrop-blur">
+                    <img src={BOTS[who].float} alt="" aria-hidden="true"
+                      className="bot-drift absolute -top-12 left-4 h-28 w-28 object-contain drop-shadow-[0_14px_24px_rgba(91,106,240,0.35)]"
+                      style={{ "--dur": `${6 + i}s`, "--delay": `${i * -1.5}s`, "--travel": "6px", "--tilt": "3deg" }} />
+                    <span className="absolute right-4 top-4 font-mono text-xs text-ink-muted">0{i + 1}</span>
+                    <p className="font-mono text-sm text-peach">/task {step}</p>
+                    <h3 className="mt-1 font-display text-2xl font-extrabold">{title}</h3>
+                    <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{text}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </section>
+        );
+      }
+
+      function Roster() {
+        return (
+          <Band id="crew" bot="security" side="left">
+            <SectionHead eyebrow="The crew" title="A crew of agents, each with one" plate="job">
+              Not one model asked to be everything. Each agent has a role, its own instructions, and a seat in the chain.
+            </SectionHead>
+            <ul className="mt-8 grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-3">
+              {ROSTER.map(([who, name, role]) => (
+                <li key={who} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-space-800/70 p-3 backdrop-blur">
+                  <img src={BOTS[who].float} alt="" aria-hidden="true" className="h-12 w-12 shrink-0 object-contain" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">{name}</p>
+                    <p className="text-xs leading-snug text-ink-muted">{role}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Band>
+        );
+      }
+
+      /**
+       * The board, alive: tasks are filed in Backlog, taken In progress, sent to Review and
+       * land in Done, one move per beat, for as long as the board is on screen. Every column
+       * has a cap, so the board never grows: its height is fixed and Done keeps only its
+       * newest cards while its count climbs. A bot's head peers over the top edge and slides
+       * above whichever column just received a card. With reduced motion the board stands still.
+       */
+      function LiveBoard() {
+        const BEAT = 1500;
+        const next = useRef(0);
+        const deal = (col) => {
+          const n = next.current++;
+          const [title, tag] = TASK_POOL[n % TASK_POOL.length];
+          return { id: n, title, tag, col, at: n };
+        };
+        const [state, setState] = useState(() => ({
+          tasks: [deal(3), deal(2), deal(2), deal(1), deal(0), deal(0)],
+          done: DONE_BEFORE + 1, focus: 0, beat: 0,
+        }));
+        const frame = useRef(null);
+        const cards = useRef(new Map());
+        const seen = useRef(new Map());
+
+        // One move per beat, turn by turn: finish, review, start, file. A turn that cannot
+        // play (column full or empty) passes to the next.
+        const step = (s) => {
+          const inCol = (c) => s.tasks.filter((t) => t.col === c).sort((x, y) => x.at - y.at);
+          const stamp = s.beat + 1000;
+          const move = (from) => {
+            const card = inCol(from)[0];
+            return { ...s, beat: s.beat + 1, focus: from + 1, done: s.done + (from === 2 ? 1 : 0),
+              tasks: s.tasks.map((t) => (t === card ? { ...t, col: from + 1, at: stamp } : t)) };
+          };
+          const turns = [
+            () => inCol(2).length > 0 && move(2),
+            () => inCol(1).length > 0 && inCol(2).length < COLUMNS[2].cap && move(1),
+            () => inCol(0).length > 0 && inCol(1).length < COLUMNS[1].cap && move(0),
+            () => inCol(0).length < COLUMNS[0].cap && { ...s, beat: s.beat + 1, focus: 0, tasks: [...s.tasks, { ...deal(0), at: stamp }] },
+          ];
+          for (let i = 0; i < turns.length; i++) {
+            const out = turns[(s.beat + i) % turns.length]();
+            if (out) {
+              // Done keeps its newest cards only; the count remembers the rest.
+              const done = out.tasks.filter((t) => t.col === 3).sort((x, y) => y.at - x.at).slice(0, COLUMNS[3].cap);
+              return { ...out, tasks: out.tasks.filter((t) => t.col !== 3 || done.includes(t)) };
+            }
+          }
+          return { ...s, beat: s.beat + 1 };
+        };
+
+        // Runs only while the board is on screen.
+        useEffect(() => {
+          if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+          let timer = 0;
+          const io = new IntersectionObserver(([entry]) => {
+            clearInterval(timer);
+            if (entry.isIntersecting) timer = setInterval(() => setState(step), BEAT);
+          }, { threshold: 0.25 });
+          io.observe(frame.current);
+          return () => { io.disconnect(); clearInterval(timer); };
+        }, []);
+
+        // A card that changed place glides from where it was; a new one drops in.
+        useLayoutEffect(() => {
+          // Layout offsets, not painted rects: a card still gliding reads where it belongs.
+          const now = new Map();
+          cards.current.forEach((el, id) => {
+            if (!el) return;
+            const at = { x: el.offsetLeft, y: el.offsetTop };
+            now.set(id, at);
+            el.getAnimations().forEach((a) => a.cancel());
+            const was = seen.current.get(id);
+            if (!was) {
+              el.animate([{ opacity: 0, transform: "translateY(-10px) scale(0.94)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" });
+            } else if (Math.abs(was.x - at.x) > 1 || Math.abs(was.y - at.y) > 1) {
+              const crossed = Math.abs(was.x - at.x) > 1;
+              el.style.zIndex = crossed ? 5 : 1;
+              el.animate(
+                crossed
+                  ? [{ transform: `translate(${was.x - at.x}px, ${was.y - at.y}px) rotate(0deg)` }, { transform: `translate(${(was.x - at.x) / 2}px, ${(was.y - at.y) / 2 - 14}px) rotate(3deg) scale(1.04)`, boxShadow: "0 18px 40px rgba(91,106,240,0.45)" }, { transform: "none" }]
+                  : [{ transform: `translate(${was.x - at.x}px, ${was.y - at.y}px)` }, { transform: "none" }],
+                { duration: crossed ? 720 : 420, easing: "cubic-bezier(.3,.7,.2,1)" },
+              ).onfinish = () => { el.style.zIndex = ""; };
+            }
+          });
+          seen.current = now;
+        }, [state.tasks]);
+
+        const count = (c) => (c === 3 ? state.done : state.tasks.filter((t) => t.col === c).length);
+        return (
+          <div className="relative mt-10">
+            {/* The onlooker: a head over the top edge, above the column that just moved. */}
+            <div aria-hidden="true" className="pointer-events-none absolute inset-x-6 bottom-full h-9 overflow-hidden md:h-11">
+              <div className="absolute top-0 -translate-x-1/2 transition-[left] duration-700 ease-out motion-reduce:transition-none"
+                style={{ left: `${(state.focus + 0.5) * 25}%` }}>
+                <div key={state.beat} className="peek"><Mark className="h-14 w-14 md:h-16 md:w-16" /></div>
+              </div>
+            </div>
+
+            <div ref={frame} className="relative rounded-3xl border border-white/10 bg-space-800/80 p-3 backdrop-blur md:p-5">
+              <div className="-mx-3 flex snap-x gap-3 overflow-x-auto px-3 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:pb-0">
+                {COLUMNS.map(({ name, tone, who }, c) => (
+                  <div key={name} className="h-[20rem] w-[78%] shrink-0 snap-start rounded-2xl bg-space-900/80 p-3 sm:w-[46%] lg:w-auto">
+                    <p className="flex items-center gap-2 px-1 font-mono text-[11px] uppercase tracking-widest text-ink-muted">
+                      <span aria-hidden="true" className={`h-2 w-2 rounded-full ${tone} ${state.focus === c ? "ping-once" : ""}`} key={state.focus === c ? state.beat : name} /> {name}
+                      <span className="ml-auto tabular-nums">{count(c)}</span>
+                    </p>
+                    <ul className="mt-3 grid gap-2">
+                      {state.tasks.filter((t) => t.col === c).sort((x, y) => (c === 3 ? y.at - x.at : x.at - y.at)).map((t) => (
+                        <li key={t.id} ref={(el) => (el ? cards.current.set(t.id, el) : cards.current.delete(t.id))}
+                          className="relative rounded-xl border border-white/10 bg-space-800 p-3">
+                          <p className={`truncate text-sm font-semibold leading-snug ${c === 3 ? "text-ink/60" : ""}`}>{t.title}</p>
+                          <div className="mt-2 flex h-7 items-center justify-between">
+                            <span className="rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-muted">{t.tag}</span>
+                            {who ? (
+                              <span className="flex items-center gap-1.5">
+                                {c > 0 && <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" />}
+                                <img src={BOTS[who].float} alt="" className="h-7 w-7 object-contain" />
+                              </span>
+                            ) : (
+                              <svg viewBox="0 0 24 24" className="h-5 w-5 text-teal-brand" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      function CloudBoard() {
+        return (
+          <section id="cloud" className="relative scroll-mt-24 px-5 py-20 md:py-28">
+            <div className="mx-auto max-w-6xl">
+              <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
+                <div>
+                  <p className="inline-flex items-center gap-2 rounded-full bg-peach px-3 py-1 font-mono text-xs font-medium uppercase tracking-widest text-space-900">
+                    <BoardIcon className="h-3.5 w-3.5" /> Specnaut Cloud
+                  </p>
+                  <div className="mt-4">
+                    <SectionHead eyebrow="" title="The board your agents" plate="work from">
+                      The framework lives in your repository. Cloud is the board on top of it: every task a card, moved by the agents as the work advances, in front of the whole team.
+                    </SectionHead>
+                  </div>
+                </div>
+                <BigBot who="cloud" className="lg:!h-64 lg:!w-64" />
+              </div>
+
+              <LiveBoard />
+            </div>
+          </section>
+        );
+      }
+
+      function Closing() {
+        return (
+          <section className="relative px-5 pb-10 pt-20 text-center md:pt-28">
+            <BigBot who="captain" inline />
+            <div className="mx-auto mt-6 flex max-w-xl flex-col items-center gap-5">
+              <h2 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl">Ready when you are.</h2>
+              <AgentPrompt prompt={DATA.prompt} />
+              <p className="text-xs text-ink-muted">Paste it into your coding agent. It installs Specnaut and asks you for each choice.</p>
+            </div>
+          </section>
+        );
+      }
+
+      function App() {
+        return (
+          <>
+            <Sky />
+            <Nav />
+            <main>
+              <Hero />
+              {/*
+                Below the first screen the sky runs on. Every other band is a sheet of glass over
+                it, the ones between sit straight on the sky: the hero is band one, so the even
+                bands are the glass ones.
+              */}
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-4 pb-4 md:gap-6 md:pb-6">
+                <Glass><Why /></Glass>
+                <Flight />
+                <Glass><Roster /></Glass>
+                <CloudBoard />
+                <Glass><Closing /></Glass>
+              </div>
+            </main>
+            <SiteFooter />
+          </>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
