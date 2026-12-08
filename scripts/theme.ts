@@ -13,12 +13,12 @@ export interface TailwindConfig {
 
 export const THEME_FILE = new URL("../design/mockups/tw.js", import.meta.url);
 
-/** `tw.js` evaluated: the config object it assigns to `tailwind.config`. */
-export async function loadTheme(): Promise<TailwindConfig> {
-  const source = await Deno.readTextFile(THEME_FILE);
+/** `file` (tw.js) evaluated: the config object it assigns to `tailwind.config`. */
+export async function loadTheme(file = THEME_FILE): Promise<TailwindConfig> {
+  const source = await Deno.readTextFile(file);
   const shim: { config?: TailwindConfig } = {};
   new Function("tailwind", source)(shim);
-  if (!shim.config) throw new Error(`${THEME_FILE.pathname}: assigned no tailwind.config`);
+  if (!shim.config) throw new Error(`${file.pathname}: assigned no tailwind.config`);
   return shim.config;
 }
 
