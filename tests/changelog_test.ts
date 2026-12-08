@@ -35,7 +35,7 @@ Deno.test("a hostile body reaches the page only through the sanitizer", () => {
   assertStringIncludes(headline, "First bullet");
   assert(!headline.includes("<a"), `a link inside the headline: ${headline}`);
   const prose = html.match(/<div data-prose class="([^"]*)"/)?.[1] ?? "";
-  assert(prose.includes("[&_h4]:"), "the body is not styled by its wrapper");
+  assert(prose.includes("[&_h3]:"), "the body is not styled by its wrapper");
   const body = html.slice(html.indexOf("<div data-prose"));
   assert(
     !/<[a-z][^>]*\sclass="(?!anchor|octicon)/i.test(body.slice(body.indexOf(">") + 1)),
@@ -80,16 +80,24 @@ Deno.test("hidden text reaches neither the page nor the twin", () => {
   }
 });
 
-Deno.test("two bodies with the same heading give two distinct ids, demoted, no octicon", () => {
+Deno.test("two bodies with the same heading give two distinct ids, one level under the release, no octicon", () => {
   const html = changelogHtml([
     release("v1.0.2", "## Features\n\n- two"),
     release("v1.0.1", "## Features\n\n- one"),
   ]);
   const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
   assertEquals(new Set(ids).size, ids.length, `duplicate ids: ${ids}`);
-  assertStringIncludes(html, '<h4 id="v1-0-2-features">Features</h4>');
-  assertStringIncludes(html, '<h4 id="v1-0-1-features">Features</h4>');
+  assertStringIncludes(html, '<h3 id="v1-0-2-features">Features</h3>');
+  assertStringIncludes(html, '<h3 id="v1-0-1-features">Features</h3>');
   assert(!html.includes("octicon"), "the anchor SVG reached a body heading");
+});
+
+// The release is an <h2>; its body's headings follow it with no level skipped, and none can
+// stand beside it: a body `#` is an <h3> too.
+Deno.test("a body's headings nest under the release's h2 with no level skipped", () => {
+  const html = changelogHtml([release("v1.0.0", "# Top\n\n## Group\n\n### Item\n\n#### Deep")]);
+  const levels = [...html.matchAll(/<h([1-6]) id="v1-0-0-/g)].map((m) => Number(m[1]));
+  assertEquals(levels, [3, 3, 4, 5]);
 });
 
 Deno.test("each entry shows its tag link, published date, one-liner and prerelease label", () => {

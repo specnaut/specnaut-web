@@ -90,15 +90,16 @@ export function checked(r: Release): Release {
 export const slugOf = (tag: string) => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /**
- * Body headings sit under the page's `<h1>` and each release's `<h2>`, so a
- * body `##` renders as `<h4>`. No anchor SVG: a body heading is not a
- * permalink target worth the noise.
+ * Body headings sit under the page's `<h1>` and each release's `<h2>`: a body
+ * `##` renders as `<h3>`, one level down with none skipped, and a body `#`
+ * as `<h3>` too, so no body heading stands beside its release. No anchor SVG:
+ * a body heading is not a permalink target worth the noise.
  */
 export class ChangelogRenderer extends Renderer {
   #seen = new Map<string, number>();
 
   override heading(text: string, level: 1 | 2 | 3 | 4 | 5 | 6, raw: string): string {
-    const h = Math.min(level + 2, 6);
+    const h = Math.min(Math.max(level + 1, 3), 6);
     return `<h${h} id="${this.#slug(raw)}">${text}</h${h}>\n`;
   }
 

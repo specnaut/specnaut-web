@@ -47,13 +47,14 @@ const DOCS_HEADINGS = [
   "[&_h4]:text-ink",
 ].join(" ");
 
-/** A release body's headings (its `##` render as h4): the mockup's mono group labels. */
+/** A release body's headings (its `##` render as h3): the mockup's mono group labels. */
 const RELEASE_HEADINGS = [
-  "[&_h4]:mt-5 [&_h4]:flex [&_h4]:items-center [&_h4]:gap-2 [&_h4]:font-mono [&_h4]:text-[11px]",
-  "[&_h4]:uppercase [&_h4]:tracking-[0.2em] [&_h4]:text-ink-muted [&_h4]:before:h-2",
-  "[&_h4]:before:w-2 [&_h4]:before:rounded-full [&_h4]:before:bg-indigo-brand",
-  "[&_h4]:before:content-[''] [&_h5]:mt-4 [&_h5]:font-semibold [&_h5]:text-ink",
-  "[&_h6]:mt-4 [&_h6]:font-semibold [&_h6]:text-ink [&>:first-child]:mt-0",
+  "[&_h3]:mt-5 [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:font-mono [&_h3]:text-[11px]",
+  "[&_h3]:uppercase [&_h3]:tracking-[0.2em] [&_h3]:text-ink-muted [&_h3]:before:h-2",
+  "[&_h3]:before:w-2 [&_h3]:before:rounded-full [&_h3]:before:bg-indigo-brand",
+  "[&_h3]:before:content-[''] [&_h4]:mt-4 [&_h4]:font-semibold [&_h4]:text-ink",
+  "[&_h5]:mt-4 [&_h5]:font-semibold [&_h5]:text-ink [&_h6]:mt-4 [&_h6]:font-semibold",
+  "[&_h6]:text-ink [&>:first-child]:mt-0",
 ].join(" ");
 
 export const DOCS_PROSE = `min-w-0 ${BODY} ${ANCHORS} ${DOCS_HEADINGS}`;
