@@ -33,10 +33,21 @@ async function* htmlFiles(dir: string): AsyncGenerator<string> {
 const missing: string[] = [];
 let checked = 0;
 
+/** Every local path `html` references: each `src` and `href`, and each candidate of a `srcset`. */
+function localRefs(html: string): string[] {
+  const refs = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:png|jpe?g|svg|webp|css|js))"/g)]
+    .map((m) => m[1]);
+  for (const [, set] of html.matchAll(/srcset="([^"]+)"/g)) {
+    refs.push(
+      ...set.split(",").map((c) => c.trim().split(/\s+/)[0]).filter((u) => u.startsWith("/")),
+    );
+  }
+  return refs;
+}
+
 for await (const file of htmlFiles(SITE)) {
   const html = await Deno.readTextFile(file);
-  for (const m of html.matchAll(/(?:src|href)="(\/[^"]+\.(?:png|jpe?g|svg|webp|css|js))"/g)) {
-    const ref = m[1];
+  for (const ref of localRefs(html)) {
     checked++;
     if (!(await fileExists(join(SITE, ref.slice(1))))) {
       missing.push(`${file} → ${ref}`);
