@@ -126,12 +126,14 @@ jobs:
           tar -xf "$RUNNER_TEMP/site/artifact.tar" -C docs-dist
           chmod -R a-w docs-dist
 
-      # deno task test:browser's checks, with its write and run grants scoped to
-      # the runner's temp dir (Chromium's profile) and to the browser itself.
+      # deno task test:browser's checks. All permissions: playwright-core probes
+      # /proc/sys/fs/binfmt_misc/WSLInterop on Linux, a path Deno opens only
+      # under --allow-all, and no narrower grant reaches it. What bounds this
+      # job is the job itself: no token beyond contents: read, the site
+      # unpacked read-only, and nothing it writes reaches the deploy, which
+      # takes the build job's artifact.
       - name: Browser checks
-        run: >-
-          deno test --allow-read --allow-env --allow-sys --allow-net=127.0.0.1
-          --allow-write="$RUNNER_TEMP" --allow-run="$CHROME_PATH" e2e/
+        run: deno test --allow-all e2e/
         env:
           CHROME_PATH: /usr/bin/google-chrome
           TMPDIR: ${{ runner.temp }}

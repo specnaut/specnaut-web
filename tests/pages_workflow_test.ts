@@ -57,9 +57,15 @@ Deno.test("the browser checks run in their own job, on the built site, read-only
     steps.some((step) => /chmod -R a-w docs-dist/.test(step.run ?? "")),
     "the site stays writable",
   );
+  // Its grants cannot be narrowed (playwright-core probes a /proc path Deno opens only under
+  // --allow-all); the job is the boundary: it holds no deploy token, and the deploy takes the
+  // build job's artifact, never anything this job wrote.
   const check = steps.map((step) => step.run ?? "").find((run) => run.includes("e2e/")) ?? "";
-  assert(check.includes('--allow-write="$RUNNER_TEMP"'), `writes outside the temp dir: ${check}`);
-  assert(check.includes('--allow-run="$CHROME_PATH"'), `runs more than the browser: ${check}`);
+  assert(check.startsWith("deno test"), `no browser check runs: ${check}`);
+  assert(
+    !steps.some((step) => step.uses?.startsWith("actions/upload")),
+    "it uploads what it wrote",
+  );
   const runs = JOBS.build.steps.map((step) => step.run ?? "").join("\n");
   assert(!runs.includes("test:browser"), "the build job still runs the browser checks");
 });
