@@ -1,39 +1,39 @@
-<!-- ===================== CLOUD ===================== -->
-<section class="band band-cloud" aria-labelledby="cloud-title">
-  <div class="wrap cloud-inner">
-    <div class="cloud-art" aria-hidden="true">
-      <img src="/assets/feature-cloud.png" alt="" width="572" height="516" loading="lazy" />
-    </div>
-    <div class="cloud-copy">
-      <p class="eyebrow">Specnaut Cloud</p>
-      <h2 id="cloud-title" class="section-title cloud-title">
-              Your backlog, hosted. No Project to wire up.
-            </h2>
-      <p class="cloud-lede">
-              The CLI puts a coordinated agent team in your repo. <strong>Specnaut Cloud</strong>
-              hosts what that team works from: the backlog your agents read and update, and the
-              specs they plan against. One board for your whole team, without a GitHub Project to
-              configure or a tracker's API quota to run into.
-            </p>
-      <ul class="cloud-points">
-        <li>
-                <strong>Hosted specs</strong> — plans live next to their backlog item, and
-                <code>specnaut spec pull</code> brings one into the repo when an agent needs it.
-              </li>
-        <li>
-                <strong>Hosted backlog &amp; team roles</strong> — a cloud Kanban with org /
-                billing roles, no GitHub Project to wire up.
-              </li>
-        <li>
-                <strong>Built on the same CLI</strong> — <code>specnaut cloud login</code> links
-                your project; everything you already scaffolded just works.
-              </li>
-      </ul>
-      <div class="cta-row">
-        <a class="btn btn-primary" href="__SPECNAUT_APP_URL__">Start free →</a>
-        <a class="btn btn-ghost" href="__SPECNAUT_APP_URL__"
-        >__SPECNAUT_APP_HOST__</a>
+<!-- ===================== CLOUD: on the sky, the board alive ===================== -->
+<section id="cloud" aria-labelledby="cloud-title" class="relative scroll-mt-24 px-5 py-20 md:py-28">
+  <div class="mx-auto max-w-6xl">
+    <div
+      class="relative grid grid-cols-[minmax(0,1fr)] items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]"
+    >
+      <div>
+        <p
+          class="inline-flex items-center gap-2 rounded-full bg-peach px-3 py-1 font-mono text-xs font-medium uppercase tracking-widest text-space-900"
+        >
+          <svg viewBox="0 0 24 24" class="h-3.5 w-3.5" aria-hidden="true">
+            <rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="2" />
+            <rect x="6" y="7" width="3" height="9.5" rx="1.2" fill="currentColor" />
+            <rect x="10.5" y="7" width="3" height="5" rx="1.2" fill="currentColor" />
+            <rect x="15" y="7" width="3" height="7.5" rx="1.2" fill="currentColor" />
+          </svg>
+          Specnaut Cloud
+        </p>
+        <div class="mt-4 max-w-xl">
+          <h2
+            id="cloud-title"
+            class="font-display text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl"
+          >
+            The board your agents
+            <span
+              class="inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_5px_0_#c2773a]"
+            >work from</span>
+          </h2>
+          <p class="mt-5 text-pretty text-base leading-relaxed text-ink-muted md:text-lg">
+            The framework lives in your repository. Cloud is the board on top of it: every task a
+            card, moved by the agents as the work advances, in front of the whole team.
+          </p>
+        </div>
       </div>
+      <!-- generate: big-bot cloud small -->
     </div>
+    <!-- generate: board -->
   </div>
 </section>
