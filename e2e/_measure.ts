@@ -30,7 +30,8 @@ export function measureLayout(): Layout {
     .filter((el) => shown(el) && !(el.tagName === "A" && el.closest("[data-prose]")));
   const smallTargets = targets.filter((el) => {
     const r = el.getBoundingClientRect();
-    return r.height < 44 || r.width < 44;
+    // Rounded: mid-rise, a translated 44px box measures 43.99999.
+    return Math.round(r.height) < 44 || Math.round(r.width) < 44;
   }).map((el) => {
     const r = el.getBoundingClientRect();
     return `${name(el)} ${Math.round(r.width)}×${Math.round(r.height)}`;
