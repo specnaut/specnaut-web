@@ -16,6 +16,7 @@ const SECTION_IDS = [
   "why-title",
   "how-title",
   "agents",
+  "crew-title",
   "cloud-title",
   "closing-title",
   "install-snippet",

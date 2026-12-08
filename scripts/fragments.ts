@@ -4,7 +4,7 @@
  * (landing.ts); the generated pages call it directly. Tailwind reads every fragment named here
  * (tailwind.ts), so a class only a fragment spells is still compiled.
  */
-import { flightHtml } from "./bands.ts";
+import { flightHtml, rosterHtml } from "./bands.ts";
 import { bigBot, crewHtml } from "./crew.ts";
 import { CHANGELOG_TIERS, DOCS_TIERS, HOME_TIERS } from "./crew_tiers.ts";
 
@@ -17,6 +17,7 @@ export const FRAGMENTS: Record<string, (...words: string[]) => string> = {
   "big-bot": (name, mode, flip) => bigBot(name, mode, flip),
   "home-crew": () => crewHtml(HOME_TIERS),
   flight: () => flightHtml(),
+  roster: () => rosterHtml(),
   "docs-crew": () => crewHtml(DOCS_TIERS),
   "changelog-crew": () => crewHtml(CHANGELOG_TIERS),
 };
