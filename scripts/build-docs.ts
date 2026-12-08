@@ -36,6 +36,7 @@ import {
   SKILL_PATH,
   substitute,
 } from "./build_values.ts";
+import { fragment } from "./fragments.ts";
 import { copyLandingSite, type SiteSink } from "./landing.ts";
 import { pageHtml } from "./page_template.ts";
 import { fetchReleases, REPO_URL, resolveVersion } from "./releases.ts";
@@ -94,6 +95,7 @@ function docsPage(inputs: SiteInputs, releases: Release[] | null): string {
     canonical: `${SITE_URL}/docs/`,
     twin: "/llms.txt",
     hero: DOCS_HERO,
+    crew: fragment("docs-crew", "the docs page"),
     body: `<article class="markdown-body">\n${[markdown, recent, link].join("\n")}\n</article>`,
     version: inputs.version,
     appUrl: inputs.appUrl,
@@ -108,6 +110,7 @@ function changelogPage(inputs: SiteInputs, releases: Release[] | null): string {
     canonical: `${SITE_URL}/changelog/`,
     twin: TWIN_PATH,
     hero: CHANGELOG_HERO,
+    crew: fragment("changelog-crew", "the changelog page"),
     body: changelogHtml(releases),
     version: inputs.version,
     appUrl: inputs.appUrl,

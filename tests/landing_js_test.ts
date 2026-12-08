@@ -160,9 +160,13 @@ Deno.test("the prompt button is described by the prompt's label", () => {
   const button = LANDING.match(/<button[^>]*data-copy-target="agent-prompt"[^>]*>/)?.[0] ?? "";
   assertStringIncludes(button, 'aria-describedby="agent-prompt-label"');
   assertStringIncludes(LANDING, 'id="agent-prompt-label"');
-  const pre = LANDING.match(/<pre[^>]*id="agent-prompt"[^>]*>/)?.[0] ?? "";
-  assert(pre, "no #agent-prompt block");
-  assert(!pre.includes("aria-labelledby"), "aria-labelledby on a <pre>, which has no role to name");
+  // The prompt is the button's own text, so it is in the button's name; a label on it adds nothing.
+  const prompt = LANDING.match(/<span[^>]*id="agent-prompt"[^>]*>/)?.[0] ?? "";
+  assert(prompt, "no #agent-prompt text");
+  assert(
+    !prompt.includes("aria-labelledby"),
+    "aria-labelledby on a span, which has no role to name",
+  );
 });
 
 Deno.test("copying announces its outcome to screen readers", () => {

@@ -1,65 +1,140 @@
-<!-- ===================== HERO ===================== -->
-<section class="band band-hero" aria-labelledby="hero-title">
-  <div class="wrap hero">
-    <div class="hero-copy">
-      <p class="eyebrow">9 agents · 6 harnesses · 1 curl · v__SPECNAUT_VERSION__</p>
-      <h1 id="hero-title">
-              A coordinated AI agent team, in your project.
-            </h1>
-      <p class="lede">
-              Specnaut scaffolds the files your AI coding harness consumes — slash-commands,
-              a plan template, agents, and a backlog system — across
-              <strong class="harness-rotator" aria-hidden="true">Claude Code</strong><span
-                class="sr-only"
-              >Claude Code, Cursor, Codex CLI, GitHub Copilot CLI, OpenCode,
-                Antigravity</span>. One native binary. No Python.
-            </p>
-
-      <div class="cta-row">
-        <button type="button" class="btn btn-primary" data-copy-target="install-snippet">
-          <span class="btn-icon" aria-hidden="true"></span>
-          <span class="btn-label">Copy install command</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          data-copy-target="agent-prompt"
-          aria-describedby="agent-prompt-label"
-        >
-          <span class="btn-icon" aria-hidden="true"></span>
-          <span class="btn-label">Copy prompt</span>
-        </button>
-        <a class="btn btn-secondary" href="/docs/">Read the docs</a>
-        <a class="btn btn-ghost" href="https://github.com/specnaut/specnaut-cli">
-                GitHub →
-              </a>
-      </div>
-
-      <pre
-        class="codeblock"
-        id="install-snippet"
-      ><code>__SPECNAUT_INSTALL_COMMAND__</code></pre>
-      <p class="cta-note">
-              macOS or Linux · verifies SHA256 · drops the binary into <code
-              >/usr/local/bin</code>.
-            </p>
-      <p class="cta-note prompt-intro" id="agent-prompt-label">
-              Or let your coding agent do it: paste this prompt into any agent, and it installs
-              Specnaut, asking you for each choice.
-            </p>
-      <pre class="codeblock codeblock-wrap"
-        id="agent-prompt"><code>__SPECNAUT_AGENT_PROMPT__</code></pre>
-    </div>
-
-    <div class="hero-art" aria-hidden="true">
-      <img
-        class="hero-art-img"
-        src="/assets/hero-team.png"
-        alt=""
-        width="1200"
-        height="472"
-        fetchpriority="high"
-      />
-    </div>
+<!-- ===================== HERO: the first screen, full height ===================== -->
+<section
+  data-parallax
+  aria-labelledby="hero-title"
+  class="relative flex min-h-[100svh] flex-col overflow-x-clip"
+>
+  <!-- The crew floats around the copy, never over it: one arrangement per width tier. -->
+  <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">
+    <!-- generate: home-crew -->
   </div>
+
+  <div
+    class="relative z-20 mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-start gap-5 px-5 pb-8 pt-24 text-center md:justify-center md:gap-6 md:pt-28"
+  >
+    <a
+      href="/changelog/"
+      data-keep-clear
+      class="rise inline-flex min-h-[44px] items-center gap-3 rounded-full border border-white/10 bg-space-800/80 py-1.5 pl-1.5 pr-4 text-sm backdrop-blur"
+    >
+      <span
+        class="rounded-full bg-indigo-brand px-2.5 py-0.5 font-mono text-[11px] font-medium tracking-widest text-space-900"
+      >NEW</span>
+      <span class="text-ink-muted">Specnaut v__SPECNAUT_VERSION__ is out</span>
+      <span class="hidden font-semibold sm:inline">See what changed →</span>
+    </a>
+
+    <h1
+      id="hero-title"
+      data-keep-clear
+      class="rise font-display text-[2.6rem] font-extrabold leading-[1.02] tracking-tight [--delay:80ms] sm:text-6xl lg:text-7xl"
+    >
+      Your AI agent team, ready for
+      <span
+        class="relative inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_6px_0_#c2773a]"
+      >lift-off</span>
+    </h1>
+
+    <p
+      data-keep-clear
+      class="rise max-w-xl text-pretty text-base leading-relaxed text-ink-muted [--delay:160ms] md:text-lg"
+    >
+      A spec-first framework for your coding agent: plan, implement, review, merge. One binary in
+      your repo, and a cloud board when the team grows.
+    </p>
+
+    <div
+      class="rise flex w-full flex-col justify-center gap-3 [--delay:240ms] sm:w-auto sm:flex-row"
+    >
+      <!-- Cloud leads: it is the product. The glyph says what opens: a board. -->
+      <a
+        href="__SPECNAUT_APP_URL__"
+        data-keep-clear
+        class="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-indigo-brand px-6 font-bold text-space-900 transition hover:brightness-110"
+      >
+        <svg viewBox="0 0 24 24" class="h-[18px] w-[18px]" aria-hidden="true">
+          <rect x="2.5" y="3.5" width="19" height="17" rx="3.5" fill="none" stroke="currentColor" stroke-width="2" />
+          <rect x="6" y="7" width="3" height="9.5" rx="1.2" fill="currentColor" />
+          <rect x="10.5" y="7" width="3" height="5" rx="1.2" fill="currentColor" />
+          <rect x="15" y="7" width="3" height="7.5" rx="1.2" fill="currentColor" />
+        </svg>
+        Open the board
+      </a>
+      <a
+        href="/docs/"
+        data-keep-clear
+        class="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-6 font-bold backdrop-blur transition hover:bg-white/10"
+      >Read the docs</a>
+    </div>
+
+    <div class="flex w-full max-w-xl flex-col items-center gap-2">
+      <!-- One prompt for every harness: the skill it links asks the agent which one it is. -->
+      <button
+        type="button"
+        data-copy-target="agent-prompt"
+        data-keep-clear
+        aria-describedby="agent-prompt-label"
+        class="rise group flex min-h-[48px] w-full max-w-xl items-center gap-3 rounded-xl border border-white/10 bg-space-950/80 px-4 text-left font-mono text-[13px] text-ink-muted backdrop-blur transition [--delay:320ms] hover:border-indigo-brand/60"
+      >
+        <span aria-hidden="true" class="text-peach">✦</span>
+        <span id="agent-prompt"
+          class="min-w-0 flex-1 truncate text-ink">__SPECNAUT_AGENT_PROMPT__</span>
+        <span
+          class="btn-label shrink-0 rounded-md bg-white/5 px-2 py-1 text-[11px] font-medium text-ink-muted group-hover:text-ink"
+        >Copy prompt</span>
+      </button>
+      <p id="agent-prompt-label" class="rise text-xs text-ink-muted [--delay:360ms]">
+        Paste it into your coding agent. It installs Specnaut and asks you for each choice.
+      </p>
+    </div>
+
+    <!-- The whole pitch of the framework, in four words. -->
+    <ol
+      aria-label="The chain"
+      class="rise flex items-center justify-center gap-1 font-mono text-[11px] text-ink-muted [--delay:420ms] sm:gap-2 sm:text-xs"
+    >
+      <li class="flex items-center gap-1 sm:gap-2">
+        <span
+          class="rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-ink sm:px-2">/plan</span>
+        <span aria-hidden="true" class="text-indigo-brand">→</span>
+      </li>
+      <li class="flex items-center gap-1 sm:gap-2">
+        <span
+          class="rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-ink sm:px-2">/implement</span>
+        <span aria-hidden="true" class="text-indigo-brand">→</span>
+      </li>
+      <li class="flex items-center gap-1 sm:gap-2">
+        <span
+          class="rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-ink sm:px-2">/review</span>
+        <span aria-hidden="true" class="text-indigo-brand">→</span>
+      </li>
+      <li class="flex items-center gap-1 sm:gap-2">
+        <span
+          class="rounded-md border border-white/10 bg-white/5 px-1.5 py-1 text-ink sm:px-2">/merge</span>
+      </li>
+    </ol>
+  </div>
+
+  <footer class="relative z-20 px-5 pb-5">
+    <div
+      class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 text-xs text-ink-muted md:flex-row"
+    >
+      <p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <span class="font-mono uppercase tracking-widest text-ink-muted/80">Works with</span>
+        <span class="font-semibold text-ink/80">Claude Code</span>
+        <span class="font-semibold text-ink/80">Cursor</span>
+        <span class="font-semibold text-ink/80">Codex</span>
+        <span class="font-semibold text-ink/80">Copilot</span>
+        <span class="font-semibold text-ink/80">OpenCode</span>
+        <span class="font-semibold text-ink/80">Antigravity</span>
+      </p>
+      <p class="hidden font-mono md:block">
+        <a
+          href="https://github.com/specnaut/specnaut-cli/releases/tag/v__SPECNAUT_VERSION__"
+          class="transition hover:text-ink"
+        >v__SPECNAUT_VERSION__</a>
+        · MIT · <a href="/llms.txt" class="transition hover:text-ink">llms.txt</a>
+      </p>
+    </div>
+  </footer>
 </section>

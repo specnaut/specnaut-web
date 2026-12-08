@@ -13,13 +13,12 @@ const VALUES = buildValues("9.8.7", "https://app.example.test");
 /** One id from each partial of the landing: each one present means each one was included. */
 const SECTION_IDS = [
   "hero-title",
-  "harness-title",
   "steps-title",
   "features-title",
   "agents",
   "cloud-title",
-  "trust-title",
-  "install-snippet-2",
+  "closing-title",
+  "install-snippet",
 ];
 
 Deno.test("the mirror fills every placeholder in the landing's HTML", async () => {

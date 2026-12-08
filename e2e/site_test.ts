@@ -12,6 +12,13 @@ import { context, launch, PAGES, SCHEMES, serveSite, type Setting, WIDTHS } from
 import { type Layout, measureLayout } from "./_measure.ts";
 
 const SPACE_900 = "rgb(12, 12, 16)";
+
+/** Robots out on each hero, by width: one arrangement per tier (DESIGN-SYSTEM § 5). */
+const BOTS: Record<string, number[]> = {
+  "/": [3, 4, 6, 8, 10],
+  "/docs/": [2, 2, 3, 3, 5],
+  "/changelog/": [2, 2, 3, 3, 5],
+};
 const SHOTS = Deno.env.get("SCREENSHOT_DIR");
 const SHOT_WIDTHS = new Set([375, 768, 1280]);
 
@@ -29,16 +36,19 @@ async function visit(browser: Browser, origin: string, path: string, setting: Se
 async function shoot(page: Page, path: string, s: Setting): Promise<void> {
   if (!SHOTS || !SHOT_WIDTHS.has(s.width) || s.reduced) return;
   const slug = path === "/" ? "home" : path.replaceAll("/", "");
+  await page.waitForTimeout(1500); // the robots' arrival and the copy's rise
   await page.screenshot({ path: `${SHOTS}/${slug}-${s.width}-${s.scheme}.png`, fullPage: true });
 }
 
 /** What holds at every width, in either preference. */
-function assertLayout(layout: Layout, s: Setting, problems: string[]): void {
+function assertLayout(path: string, layout: Layout, s: Setting, problems: string[]): void {
   assertEquals(problems, [], "a CSP violation, a console error or a missing file");
   assert(layout.overflow <= 0, `scrolls sideways by ${layout.overflow}px`);
   assertEquals(layout.grounds, [SPACE_900, SPACE_900], "the ground is not space-900");
   if (s.width === 375) assertEquals(layout.smallTargets, [], "a target under 44px at 375");
   assertEquals(layout.overlaps, [], "a robot covers the copy");
+  const tier = (WIDTHS as readonly number[]).indexOf(s.width);
+  assertEquals(layout.bots, BOTS[path][tier], `robots out at ${s.width}px`);
 }
 
 const browser = await launch();
@@ -52,7 +62,7 @@ for (const path of PAGES) {
           const setting = { width, scheme };
           const { ctx, layout, problems } = await visit(browser, site.origin, path, setting);
           await ctx.close();
-          assertLayout(layout, setting, problems);
+          assertLayout(path, layout, setting, problems);
         });
       }
     }

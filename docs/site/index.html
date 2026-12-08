@@ -37,12 +37,17 @@
 
     <main>
       <!-- include: _landing/hero.html -->
-      <!-- include: _landing/harness.html -->
-      <!-- include: _landing/steps.html -->
-      <!-- include: _landing/features.html -->
-      <!-- include: _landing/roster.html -->
-      <!-- include: _landing/cloud.html -->
-      <!-- include: _landing/trust.html -->
+      <!--
+        Below the first screen the sky runs on. Every other band is a sheet of glass over it, the
+        ones between sit straight on the sky: the hero is band one, so the even bands are glass.
+      -->
+      <div class="grid grid-cols-[minmax(0,1fr)] gap-4 pb-4 md:gap-6 md:pb-6">
+        <!-- include: _landing/steps.html -->
+        <!-- include: _landing/features.html -->
+        <!-- include: _landing/roster.html -->
+        <!-- include: _landing/cloud.html -->
+        <!-- include: _landing/closing.html -->
+      </div>
     </main>
 
     <!-- Announces a copy's outcome: a button's changed label is not read out on its own. -->

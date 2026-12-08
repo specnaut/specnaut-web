@@ -8,12 +8,15 @@
  * An HTML file may pull in a partial with `<!-- include: _landing/hero.html -->`
  * on a line of its own, so no landing source outgrows the file-size limit.
  * Partials live in folders whose names start with `_` (`_landing/`): such a
- * folder is read, never published. A file whose name starts with `_` is
+ * folder is read, never published. `<!-- generate: home-crew -->`, on a line of
+ * its own in the shell or a partial, is replaced by markup the build renders
+ * from typed data (fragments.ts). A file whose name starts with `_` is
  * published like any other, so a hosting file such as `_headers` or
  * `_redirects` reaches the site.
  */
 
 import { substitute } from "./build_values.ts";
+import { fragment } from "./fragments.ts";
 
 /**
  * Where the mirror goes: the file system in a build, a capture in a test. The
@@ -102,6 +105,9 @@ async function mirrorFile(mirror: Mirror, src: string, dest: string): Promise<vo
 /** A whole line holding an include directive, its path relative to the including file. */
 const INCLUDE = /^[ \t]*<!-- include: ([\w./-]+) -->[ \t]*\n/gm;
 
+/** A whole line asking for a generated fragment, by its name in fragments.ts. */
+const GENERATE = /^[ \t]*<!-- generate: ([\w-]+(?: [\w-]+)*) -->[ \t]*\n/gm;
+
 /**
  * `src` with each include line replaced by the partial it names, one level
  * deep. A directive left over (a partial that includes another, or a misspelt
@@ -114,8 +120,9 @@ async function assemble(src: string): Promise<string> {
   for (const [, path] of html.matchAll(INCLUDE)) {
     partials.set(path, await readPartial(src, `${dir}/${path}`));
   }
-  const assembled = html.replace(INCLUDE, (_line, path: string) => partials.get(path)!);
-  if (assembled.includes("<!-- include:")) {
+  const assembled = html.replace(INCLUDE, (_line, path: string) => partials.get(path)!)
+    .replace(GENERATE, (_line, name: string) => `${fragment(name, src)}\n`);
+  if (/<!-- (?:include|generate):/.test(assembled)) {
     throw new Error(`${src}: an include directive was not expanded`);
   }
   return assembled;

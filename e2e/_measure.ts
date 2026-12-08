@@ -35,14 +35,32 @@ export function measureLayout(): Layout {
   });
   const bots = [...document.querySelectorAll("[data-bot]")].filter(shown);
   const clear = [...document.querySelectorAll("[data-keep-clear]")].filter(shown);
+  // A cut-out is opaque from 4% to 96% of its box's height and 9% to 91% of its width at most;
+  // a heading or a paragraph covers its line boxes, not the width of its column.
+  const figure = (el: Element) => {
+    const r = el.getBoundingClientRect();
+    return new DOMRect(
+      r.x + r.width * 0.09,
+      r.y + r.height * 0.04,
+      r.width * 0.82,
+      r.height * 0.92,
+    );
+  };
+  const ink = (el: Element) => {
+    if (!/^(H1|H2|P)$/.test(el.tagName)) return [el.getBoundingClientRect()];
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()];
+  };
   const overlaps: string[] = [];
   for (const bot of bots) {
-    const b = bot.getBoundingClientRect();
+    const b = figure(bot);
     for (const copy of clear) {
-      const c = copy.getBoundingClientRect();
-      const x = Math.min(b.right, c.right) - Math.max(b.left, c.left);
-      const y = Math.min(b.bottom, c.bottom) - Math.max(b.top, c.top);
-      if (x > 0 && y > 0) overlaps.push(`${bot.getAttribute("data-bot")} over ${name(copy)}`);
+      const hit = ink(copy).some((c) =>
+        Math.min(b.right, c.right) > Math.max(b.left, c.left) &&
+        Math.min(b.bottom, c.bottom) > Math.max(b.top, c.top)
+      );
+      if (hit) overlaps.push(`${bot.getAttribute("data-bot")} over ${name(copy)}`);
     }
   }
   return {

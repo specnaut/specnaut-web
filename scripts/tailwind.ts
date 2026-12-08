@@ -6,12 +6,14 @@
  * What Tailwind scans is the source tree, never the build output. A built page carries release
  * notes fetched at build time; were they scanned, a class written in a release body would become
  * live CSS on the public site. Sanitized bodies carry no class, and this keeps them from mattering
- * if one ever did. The content is read from disk only, so the compile needs no network.
+ * if one ever did. The content is read from disk, plus the fragments the build renders from typed
+ * data (the robot crew), so the compile needs no network.
  *
  * Usage: deno task docs:css
  */
 import postcss from "postcss";
 import tailwindcss, { type Config } from "tailwindcss";
+import { FRAGMENTS } from "./fragments.ts";
 import { loadTheme } from "./theme.ts";
 
 /** One file or fragment for Tailwind to read class names from. */
@@ -36,13 +38,19 @@ async function filesUnder(dir: string): Promise<string[]> {
   return out.sort();
 }
 
-/** The source files under `roots`, read: the content of a production compile. */
+/**
+ * The content of a production compile: the source files under `roots`, read, and every fragment
+ * the build generates, whose per-robot classes no source file spells out.
+ */
 export async function sourceContent(roots = CONTENT_ROOTS): Promise<Content[]> {
   const files = (await Promise.all(roots.map(filesUnder))).flat();
-  return await Promise.all(files.map(async (path) => ({
+  const read = await Promise.all(files.map(async (path) => ({
     raw: await Deno.readTextFile(path),
     extension: path.slice(path.lastIndexOf(".") + 1),
   })));
+  const generated = Object.values(FRAGMENTS).filter((render) => render.length === 0)
+    .map((render) => ({ raw: render(), extension: "html" }));
+  return [...read, ...generated];
 }
 
 const INPUT = "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n";
