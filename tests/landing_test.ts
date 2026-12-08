@@ -83,3 +83,16 @@ Deno.test("a missing site directory mirrors nothing", async () => {
   assertEquals(await copyLandingSite("no/such/site-dir", "out", VALUES, sink), []);
   assertEquals([sink.texts.size, sink.copies.size, sink.dirs.length], [0, 0, 0]);
 });
+
+// On a phone the prompt is the whole call to action: cut off by an ellipsis, the visitor copies
+// words they cannot read. It wraps below `sm`, and is cut to one line only from there.
+Deno.test("the agent prompt wraps on a phone and is truncated only from sm", async () => {
+  for (const partial of ["_landing/hero.html", "_landing/closing.html"]) {
+    const html = await Deno.readTextFile(`docs/site/${partial}`);
+    for (const [, classes] of html.matchAll(/<span id="agent-prompt[^"]*"\s+class="([^"]+)"/g)) {
+      const list = classes.split(" ");
+      assert(!list.includes("truncate"), `${partial}: the prompt is cut off on a phone`);
+      assert(list.includes("sm:truncate"), `${partial}: ${classes}`);
+    }
+  }
+});
