@@ -1,7 +1,7 @@
 // The public-links rule (scripts/public_links.ts) over every tracked text
 // file, and over the forms a link into the organisation takes that are not a
 // spelling of its address: Homebrew, a sentence's full stop, local paths,
-// Markdown files. Every spelling of the address is in
+// Markdown files, the CLI's branch glob. Every spelling of the address is in
 // public_links_spellings_test.ts. The same rule runs over the built site in CI
 // (`deno task docs:links`).
 
@@ -96,6 +96,39 @@ Deno.test("a Markdown file named after the organisation's directory is not a rep
   assertEquals(refusedLinks(`If it names a customised ${ORG}/SKILL.md, tell the user.`), []);
   assertEquals(refusedLinks(`a phase an upgrade renamed (\`${ORG}/tag-version.md\`)`), []);
   assertEquals(refusedLinks(`renamed <code>${ORG}/tag-version.md</code>`), []);
+});
+
+// The CLI parks unpushed commits on a local branch it names `<ORG>/unpushed-<…>`; its release
+// notes name that namespace as a glob.
+Deno.test("the CLI's unpushed-branch glob named in prose is not a repository", () => {
+  const glob = `${ORG}/unpushed-*`;
+  assertEquals(refusedLinks(`when the branch it names is not a \`${glob}\` one, land it`), []);
+  assertEquals(refusedLinks(`when the branch it names is not a <code>${glob}</code> one`), []);
+  assertEquals(refusedLinks(`when the branch it names is not a ${glob} one`), []);
+});
+
+Deno.test("the unpushed-branch exemption is closed: a link or another name is refused", () => {
+  for (
+    const link of [
+      `github.com/${ORG}/unpushed-x`,
+      `[x](${ORG}/unpushed-x)`,
+      `<a href="${ORG}/unpushed-x">x</a>`,
+      `gh repo clone ${ORG}/unpushed-x`,
+      `when the branch is not a \`${ORG}/unpushed-x\` one`,
+      // The glob where a link stands, and a glob the list does not name.
+      `https://github.com/${ORG}/unpushed-*`,
+      `[x](${ORG}/unpushed-*)`,
+      `<a href="${ORG}/unpushed-*">x</a>`,
+      `not a \`${ORG}/parked-*\` one`,
+      // The listed name with no glob after it, or spelled otherwise than the list.
+      `not a \`${ORG}/unpushed-\` one`,
+      `not a \`${ORG}/unpushed-<id>\` one`,
+      `not a \`${ORG.toUpperCase()}/unpushed-*\` one`,
+      `not a \`${ORG}//unpushed-*\` one`,
+    ]
+  ) {
+    assertEquals(refusedLinks(link).length, 1, `not refused: ${link}`);
+  }
 });
 
 Deno.test("a repository name ending in .md is refused where it is a link", () => {

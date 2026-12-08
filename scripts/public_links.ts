@@ -43,6 +43,16 @@ const LOCAL_PARENT = String.raw`(?<!\/\/[^\s"'\x60<>]*)` +
   String.raw`(?:(?<![\w.-])(?:\.[\w-]+|skills|addenda)|(?:<|&lt;)git dir(?:>|&gt;))\/`;
 
 /**
+ * The local git branch namespaces the CLI creates in a user's checkout, which its release notes
+ * name as a glob: `specnaut/unpushed-*`, the branch `park-base.sh` parks unpushed commits on. A
+ * GitHub repository name cannot contain `*`, so the name before it is a branch pattern, not a
+ * repository. Exempt only spelled exactly so, lower-case and with one slash, right before `*`, and
+ * only in prose: the same name with no `*`, or where a link stands, is still refused. The list is
+ * closed on purpose, as LOCAL_PARENT is: a new namespace fails the deploy until it is added here.
+ */
+const LOCAL_BRANCH_GLOBS = new Set(["unpushed-"]);
+
+/**
  * The organisation, its Pages host (`specnaut.github.io`, with a trailing dot or a port), and the
  * slashes after it: one or more, as a browser collapses them.
  */
@@ -118,11 +128,22 @@ function namesFileInProse(text: string, match: RegExpExecArray): boolean {
     MARKDOWN_FILE.test(repositoryOf(match));
 }
 
+/** Whether `match` is one of LOCAL_BRANCH_GLOBS, then `*`, in prose: a branch pattern, no link. */
+function namesBranchGlobInProse(text: string, match: RegExpExecArray): boolean {
+  const before = text.slice(Math.max(0, match.index - 8), match.index);
+  return LOCAL_BRANCH_GLOBS.has(match[2]) && match[0] === `specnaut/${match[2]}` &&
+    text[match.index + match[0].length] === "*" &&
+    PROSE_BEFORE.test(before) && !LINK_BEFORE.test(before);
+}
+
 /** The links into the organisation one reading of a text carries, as it reads. */
 export function linksIn(text: string): OrgLink[] {
   return [...text.matchAll(ORG_LINK)]
     // A name of dots alone is a dot segment, which the decoded reading resolves.
-    .filter((match) => !/^\.+$/.test(match[2]) && !namesFileInProse(text, match))
+    .filter((match) =>
+      !/^\.+$/.test(match[2]) && !namesFileInProse(text, match) &&
+      !namesBranchGlobInProse(text, match)
+    )
     .map((match) => ({
       link: match[0],
       repository: repositoryOf(match),
