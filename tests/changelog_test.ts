@@ -24,7 +24,7 @@ const release = (tag: string, body: string, extra: Partial<Release> = {}): Relea
 const entries = (html: string) => html.slice(html.indexOf("data-release"));
 Deno.test("a hostile body reaches the page only through the sanitizer", () => {
   const html = entries(changelogHtml([release("v1.2.3", HOSTILE)]));
-  for (const banned of ["<script", "<iframe", "javascript:", "target=", 'id="theme-toggle"']) {
+  for (const banned of ["<script", "<iframe", "javascript:", "target=", 'id="copy-status"']) {
     assert(!html.includes(banned), `${banned} reached the page`);
   }
   assert(!/\son[a-z]+\s*=/i.test(html), "an event handler reached the page");

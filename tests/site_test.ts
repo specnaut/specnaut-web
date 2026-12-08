@@ -93,7 +93,8 @@ Deno.test("a hostile first bullet reaches the docs page only sanitized and scope
   for (const banned of ["<iframe", "javascript:", "target=", "onerror", "alert(1)"]) {
     assert(!docs.includes(banned), `${banned} reached /docs/`);
   }
-  assert(!docs.includes('id="theme-toggle"'), "a body id reached the page unscoped");
+  // The page's own live region is the one id="copy-status"; the body's is scoped.
+  assertEquals(docs.match(/\sid="copy-status"/g)?.length, 1, "a body id reached the page unscoped");
   const scripts = docs.match(/<script[^>]*>/g) ?? [];
   assert(scripts.length > 0, "the shell's scripts vanished");
   for (const tag of scripts) {

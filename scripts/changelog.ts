@@ -116,7 +116,7 @@ export class ChangelogRenderer extends Renderer {
  * the sanitizer decoded from entities (`&#x200B;`). Inside tags only
  * (sanitized text has every `<` escaped, so `<…>` is always a tag), it
  * prefixes every `id` and in-page `href` with the release's slug — so two
- * bodies with the same heading, or a body's `<a id="theme-toggle">`, cannot
+ * bodies with the same heading, or a body's `<a id="copy-status">`, cannot
  * collide with each other or with the page's own ids — and gives every link a
  * fixed `rel` with no `target`, so no body link can hand the page to the tab
  * it opens. `unwrapLinks` removes the links themselves, for a `<summary>`,
