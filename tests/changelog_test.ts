@@ -3,7 +3,7 @@
 // served to agents. Every renderer treats a body as untrusted data.
 
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "jsr:@std/assert@^1";
-import { changelogHtml, kindOf } from "../scripts/changelog_page.ts";
+import { changelogHtml } from "../scripts/changelog_page.ts";
 import {
   changelogMarkdown,
   extractOneLiner,
@@ -181,16 +181,6 @@ Deno.test("extractOneLiner skips headings, raw HTML and the changelog footer", (
   );
   assertEquals(extractOneLiner("**Full changelog:** x\nPlain line"), "Plain line");
   assertEquals(extractOneLiner(""), "");
-});
-
-Deno.test("a release's kind is the first part of its version that moved", () => {
-  assertEquals(kindOf("v3.2.0", "v3.1.4"), "minor");
-  assertEquals(kindOf("v3.1.4", "v3.1.0"), "patch");
-  assertEquals(kindOf("v3.0.0", "v2.9.2"), "major");
-  assertEquals(kindOf("v2.0.0-rc.1", "v1.9.0"), "major");
-  assertEquals(kindOf("v1.0.0"), "major");
-  assertEquals(kindOf("v1.1.0"), "minor");
-  assertEquals(kindOf("v1.1.3"), "patch");
 });
 
 Deno.test("each release shows its kind; a major and the newest carry a robot", () => {

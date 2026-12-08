@@ -44,6 +44,33 @@ export function kindOf(tag: string, previous?: string): Kind {
   return now[1] !== was[1] ? "minor" : "patch";
 }
 
+/** A tag's `[major, minor, patch]`, or null for a tag that is no version. */
+const coreOf = (tag: string) => tag.match(SEMVER)?.slice(1).map(Number) ?? null;
+
+/** `a` sorts before `b`, part by part. */
+const below = (a: number[], b: number[]) => {
+  const i = a.findIndex((part, k) => part !== b[k]);
+  return i !== -1 && a[i] < b[i];
+};
+
+/**
+ * Each release's kind, read against the release it follows by version, not by date: the highest
+ * stable release below it. A prerelease is never the one followed (v2.0.0 after v2.0.0-rc.1 is a
+ * major), and a backport published after a major (v1.9.1 after v2.0.0) follows v1.9.0.
+ */
+export function kindsOf(releases: Release[]): Kind[] {
+  const stable = releases.filter((r) => !r.prerelease && coreOf(r.tag));
+  return releases.map((r) => {
+    const core = coreOf(r.tag);
+    const earlier = core ? stable.filter((s) => below(coreOf(s.tag)!, core)) : [];
+    const previous = earlier.reduce<Release | undefined>(
+      (best, s) => !best || below(coreOf(best.tag)!, coreOf(s.tag)!) ? s : best,
+      undefined,
+    );
+    return kindOf(r.tag, previous?.tag);
+  });
+}
+
 const KINDS: Record<Kind, { label: string; tone: string }> = {
   major: { label: "Major", tone: "bg-peach text-space-900" },
   minor: { label: "Minor", tone: "bg-indigo-brand text-space-900" },
@@ -135,8 +162,9 @@ export function changelogHtml(releases: Release[] | null): string {
   if (releases === null) {
     return `<p role="status" class="text-center text-ink-muted">${UNAVAILABLE}</p>`;
   }
-  const kinds = releases.map((r, i) => kindOf(r.tag, releases[i + 1]?.tag));
-  const timeline = releases.map((r, i) => releaseHtml(r, kinds[i], i === 0)).join("\n");
+  const kinds = kindsOf(releases);
+  const latest = releases.findIndex((r) => !r.prerelease); // the newest that shipped
+  const timeline = releases.map((r, i) => releaseHtml(r, kinds[i], i === latest)).join("\n");
   return `<div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12">
 ${versionsHtml(releases, kinds)}
 <ol class="relative ml-2 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 border-l border-dashed border-white/15 pt-2 md:gap-14">
