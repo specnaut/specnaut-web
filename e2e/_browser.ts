@@ -62,8 +62,26 @@ export async function serveSite(): Promise<{ origin: string; close: () => Promis
   return { origin: `http://127.0.0.1:${server.addr.port}`, close: () => server.shutdown() };
 }
 
+/** The browser, in Chromium's own sandbox: the pages it renders hold fetched release notes. */
 export async function launch(): Promise<Browser> {
-  return await chromium.launch({ executablePath: await chromePath(), headless: true });
+  return await chromium.launch({
+    executablePath: await chromePath(),
+    headless: true,
+    chromiumSandbox: true,
+  });
+}
+
+/** Where release bodies may link media from, as the pages' CSP allows them. */
+const BODY_MEDIA = /^(github\.com|[\w-]+\.githubusercontent\.com)$/;
+
+/**
+ * Whether an aborted remote request is a fault of the page. Every remote request is aborted, so
+ * a run is the same offline and leaks nothing; a release body's image or video is the body's
+ * own, and missing it is no fault, but any other remote request is a page asset that should
+ * have been served locally.
+ */
+export function remoteIsFault(url: string, resourceType: string): boolean {
+  return !(["image", "media"].includes(resourceType) && BODY_MEDIA.test(new URL(url).hostname));
 }
 
 export interface Setting {
@@ -75,6 +93,7 @@ export interface Setting {
 /**
  * A context at `setting`, recording every Content-Security-Policy violation and failed request:
  * a page that needs an inline style or a missing file fails its checks rather than degrading.
+ * Nothing leaves the local server: every remote request is aborted (see `remoteIsFault`).
  */
 export async function context(browser: Browser, s: Setting) {
   const ctx: BrowserContext = await browser.newContext({
@@ -86,9 +105,17 @@ export async function context(browser: Browser, s: Setting) {
   ctx.on("console", (msg) => {
     if (msg.type() === "error") problems.push(`console: ${msg.text()}`);
   });
-  const local = (url: string) => new URL(url).hostname === "127.0.0.1";
+  const local = (url: string) =>
+    /^(data|about|blob):/.test(url) || new URL(url).hostname === "127.0.0.1";
+  const aborted = new Set<string>();
+  await ctx.route((url) => !local(url.href), async (route) => {
+    const req = route.request();
+    if (remoteIsFault(req.url(), req.resourceType())) problems.push(`remote: ${req.url()}`);
+    aborted.add(req.url());
+    await route.abort("blockedbyclient");
+  });
   ctx.on("requestfailed", (req) => {
-    if (local(req.url())) problems.push(`failed: ${req.url()}`);
+    if (!aborted.has(req.url())) problems.push(`failed: ${req.url()}`);
   });
   ctx.on("response", (res) => {
     if (local(res.url()) && res.status() >= 400) problems.push(`${res.status()}: ${res.url()}`);

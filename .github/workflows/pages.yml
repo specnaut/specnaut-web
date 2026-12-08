@@ -82,16 +82,6 @@ jobs:
       - name: Check asset references
         run: deno task docs:check
 
-      # The built site in Chromium: no sideways scroll at any width tier, the
-      # dark ground under either colour-scheme preference, 44px targets on a
-      # phone, robots clear of the copy, nothing animating under reduced
-      # motion, axe's contrast rule, and no CSP violation. The runner's own
-      # Chrome is driven: the harness never downloads a browser.
-      - name: Browser checks
-        run: deno task test:browser
-        env:
-          CHROME_PATH: /usr/bin/google-chrome
-
       # No actions/configure-pages step: it reads the Pages site through the
       # API, which needs a Pages permission this job does not hold, and nothing
       # here reads its outputs.
@@ -100,10 +90,56 @@ jobs:
         with:
           path: "docs-dist"
 
-  # Runs only when every check and the build succeeded, so a failing check
-  # leaves the last deploy online.
-  deploy:
+  # The built site in Chromium: no sideways scroll at any width tier, the
+  # dark ground under either colour-scheme preference, 44px targets on a
+  # phone, robots clear of the copy, nothing animating under reduced motion or
+  # once paused, axe's contrast rule, and no CSP violation. A job of its own,
+  # on the artifact build uploaded, made read-only: a browser driven over
+  # pages holding fetched release notes can fail the deploy, never change it.
+  # The runner's own Chrome is driven, sandboxed: the harness never downloads
+  # a browser, and aborts every request that leaves the local server.
+  browser:
     needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.9.8
+
+      - name: Download the built site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/site
+
+      - name: Unpack it read-only
+        run: |
+          mkdir docs-dist
+          tar -xf "$RUNNER_TEMP/site/artifact.tar" -C docs-dist
+          chmod -R a-w docs-dist
+
+      # deno task test:browser's checks, with its write and run grants scoped to
+      # the runner's temp dir (Chromium's profile) and to the browser itself.
+      - name: Browser checks
+        run: >-
+          deno test --allow-read --allow-env --allow-sys --allow-net=127.0.0.1
+          --allow-write="$RUNNER_TEMP" --allow-run="$CHROME_PATH" e2e/
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          TMPDIR: ${{ runner.temp }}
+
+  # Runs only when the build and the browser checks succeeded, so a failing
+  # check leaves the last deploy online.
+  deploy:
+    needs: [build, browser]
     runs-on: ubuntu-latest
     permissions:
       pages: write

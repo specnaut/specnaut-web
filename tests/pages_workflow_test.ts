@@ -46,9 +46,27 @@ Deno.test("the build job reads contents only and uploads the Pages artifact", ()
   assert(!uses.some((use) => use.startsWith("actions/deploy-pages@")));
 });
 
-// A failing check in build must stop the deploy: `needs` is what makes it so.
-Deno.test("the deploy job needs build and alone holds the Pages write token", () => {
-  assertEquals(JOBS.deploy.needs, "build");
+// The browser checks drive a Chromium over the built site: they run in a job of their own, on
+// the artifact build uploaded, made read-only, so they can fail the deploy but never change it.
+Deno.test("the browser checks run in their own job, on the built site, read-only", () => {
+  assertEquals(JOBS.browser.needs, "build");
+  assertEquals(JOBS.browser.permissions, { contents: "read" });
+  const steps = JOBS.browser.steps;
+  assert(steps.some((step) => step.uses?.startsWith("actions/download-artifact@")));
+  assert(
+    steps.some((step) => /chmod -R a-w docs-dist/.test(step.run ?? "")),
+    "the site stays writable",
+  );
+  const check = steps.map((step) => step.run ?? "").find((run) => run.includes("e2e/")) ?? "";
+  assert(check.includes('--allow-write="$RUNNER_TEMP"'), `writes outside the temp dir: ${check}`);
+  assert(check.includes('--allow-run="$CHROME_PATH"'), `runs more than the browser: ${check}`);
+  const runs = JOBS.build.steps.map((step) => step.run ?? "").join("\n");
+  assert(!runs.includes("test:browser"), "the build job still runs the browser checks");
+});
+
+// A failing check must stop the deploy: `needs` is what makes it so.
+Deno.test("the deploy job needs build and the browser checks, and alone holds the Pages write token", () => {
+  assertEquals(JOBS.deploy.needs, ["build", "browser"]);
   assertEquals(JOBS.deploy.permissions, { pages: "write", "id-token": "write" });
   assertEquals(JOBS.deploy.steps.map((step) => step.uses?.split("@")[0]), [
     "actions/deploy-pages",
