@@ -3,7 +3,7 @@
 // served to agents. Every renderer treats a body as untrusted data.
 
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "jsr:@std/assert@^1";
-import { changelogHtml } from "../scripts/changelog_page.ts";
+import { changelogHtml, kindOf } from "../scripts/changelog_page.ts";
 import {
   changelogMarkdown,
   extractOneLiner,
@@ -21,7 +21,7 @@ const release = (tag: string, body: string, extra: Partial<Release> = {}): Relea
 });
 
 /** The part of the page a release body can reach: everything after the intro. */
-const entries = (html: string) => html.slice(html.indexOf('<details class="release"'));
+const entries = (html: string) => html.slice(html.indexOf("data-release"));
 Deno.test("a hostile body reaches the page only through the sanitizer", () => {
   const html = entries(changelogHtml([release("v1.2.3", HOSTILE)]));
   for (const banned of ["<script", "<iframe", "javascript:", "target=", 'id="theme-toggle"']) {
@@ -31,8 +31,16 @@ Deno.test("a hostile body reaches the page only through the sanitizer", () => {
   assertStringIncludes(html, "<summary>More</summary>");
   assertStringIncludes(html, "First bullet");
   assertStringIncludes(html, 'href="#v1-2-3-top"');
-  const summary = html.slice(html.indexOf("<summary>"), html.indexOf("</summary>"));
-  assert(!summary.includes("<a"), `a link inside the summary: ${summary}`);
+  const headline = html.match(/<p data-headline[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? "";
+  assertStringIncludes(headline, "First bullet");
+  assert(!headline.includes("<a"), `a link inside the headline: ${headline}`);
+  const prose = html.match(/<div data-prose class="([^"]*)"/)?.[1] ?? "";
+  assert(prose.includes("[&_h4]:"), "the body is not styled by its wrapper");
+  const body = html.slice(html.indexOf("<div data-prose"));
+  assert(
+    !/<[a-z][^>]*\sclass="(?!anchor|octicon)/i.test(body.slice(body.indexOf(">") + 1)),
+    "a class in a body",
+  );
   const anchors = [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
   assert(anchors.length >= 4, "the fixture's anchors vanished");
   for (const a of anchors) assertEquals(a.match(/rel="[^"]*"/g), ['rel="noopener noreferrer"'], a);
@@ -95,13 +103,14 @@ Deno.test("each entry shows its tag link, published date, one-liner and prerelea
   );
   assertStringIncludes(html, '<time datetime="2026-03-04">2026-03-04</time>');
   assertStringIncludes(html, '<time datetime="2025-12-31">2025-12-31</time>');
-  assertStringIncludes(html, '<span class="release-oneliner">Newest invented fix</span>');
+  assertStringIncludes(html, ">Newest invented fix</p>");
   assertEquals(html.match(/Pre-release/g)?.length, 1);
-  assertEquals(
-    html.match(/<details class="release"[^>]*\bopen\b/g)?.length,
-    1,
-    "only the newest is open",
-  );
+  assertEquals(html.match(/>Latest</g)?.length, 1, "only the newest is marked latest");
+  for (const slug of ["v2-0-0-rc-1", "v1-9-0"]) {
+    assertStringIncludes(html, `id="${slug}"`);
+    assertStringIncludes(html, `href="#${slug}"`);
+  }
+  assertStringIncludes(html, 'href="/changelog.md"');
   assert(html.indexOf("v2.0.0-rc.1") < html.indexOf("v1.9.0"));
 });
 
@@ -138,7 +147,7 @@ Deno.test("no body can forge a release heading in the twin", () => {
 
 Deno.test("an unavailable history says so on the page and in the twin, never an empty list", () => {
   assertStringIncludes(changelogHtml(null), "Release history unavailable in this build");
-  assert(!changelogHtml(null).includes("<details"));
+  assert(!changelogHtml(null).includes("data-release"));
   assertStringIncludes(changelogMarkdown(null), "Release history unavailable in this build");
   assertEquals(recentReleasesMarkdown(null, 5), "");
 });
@@ -164,4 +173,26 @@ Deno.test("extractOneLiner skips headings, raw HTML and the changelog footer", (
   );
   assertEquals(extractOneLiner("**Full changelog:** x\nPlain line"), "Plain line");
   assertEquals(extractOneLiner(""), "");
+});
+
+Deno.test("a release's kind is the first part of its version that moved", () => {
+  assertEquals(kindOf("v3.2.0", "v3.1.4"), "minor");
+  assertEquals(kindOf("v3.1.4", "v3.1.0"), "patch");
+  assertEquals(kindOf("v3.0.0", "v2.9.2"), "major");
+  assertEquals(kindOf("v2.0.0-rc.1", "v1.9.0"), "major");
+  assertEquals(kindOf("v1.0.0"), "major");
+  assertEquals(kindOf("v1.1.0"), "minor");
+  assertEquals(kindOf("v1.1.3"), "patch");
+});
+
+Deno.test("each release shows its kind; a major and the newest carry a robot", () => {
+  const html = changelogHtml([
+    release("v3.1.0", "- newest"),
+    release("v3.0.1", "- a patch"),
+    release("v3.0.0", "- a major"),
+  ]);
+  const kinds = [...html.matchAll(/data-kind="(\w+)"/g)].map((m) => m[1]);
+  assertEquals(kinds, ["minor", "patch", "major"]);
+  assertEquals((html.match(/<img /g) ?? []).length, 2);
+  assert(!html.includes("style="), "an inline style");
 });
