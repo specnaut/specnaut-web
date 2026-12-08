@@ -21,7 +21,7 @@ docs/
 │   ├── _landing/                # one partial per home band, never published
 │   ├── _shared/                 # head, sky, bar, footer: read by the home and every page
 │   ├── js/                      # plain ES modules: sky, bar, parallax, copy, board, docs
-│   └── assets/                  # og-card, logo, the crew as WebP
+│   └── assets/                  # og-card, logo, the crew as WebP and as email PNG
 ├── ops/hosting.md               # how specnaut.com is served + crawler access
 └── cloud-credentials.md
 scripts/build-docs.ts            # the static-site builder (Deno + @deno/gfm)
@@ -39,7 +39,7 @@ scripts/releases.ts              # every read of the CLI's GitHub Releases
 scripts/changelog.ts             # /changelog.md, "Recent releases", the release-body sanitizing
 scripts/public_links.ts          # the public-links rule, run on the source and the built site
 scripts/browser_decode.ts        # decodes text as a browser reads a URL, before that rule matches
-scripts/crew_images.ts           # re-encodes design/mascot/crew/*.png as the WebP the site serves
+scripts/crew_images.ts           # the crew's WebP and email PNG; lists the email URLs mails rely on
 e2e/                             # the browser checks (`deno task test:browser`)
 .github/workflows/pages.yml      # build + check + deploy to GitHub Pages
 ```
