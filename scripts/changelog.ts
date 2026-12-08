@@ -136,9 +136,22 @@ export function scopeBody(html: string, slug: string, unwrapLinks = false): stri
   });
 }
 
-/** A release's one-liner as safe inline HTML. */
+/** The tags a one-liner keeps: it is set inside running text. */
+const INLINE = new Set(["a", "code", "strong", "em", "del"]);
+
+/**
+ * A release's one-liner as safe inline HTML. Markdown's inline pass still lets raw HTML
+ * through the sanitizer's block tags (`<h2>`, `<pre>`), so every other tag is dropped, its
+ * text kept, and no kept tag carries a class (gfm allows `anchor` on a link). Sanitized text
+ * has every `<` escaped, so `<…>` is always a tag.
+ */
 export function oneLinerHtml(body: string, slug: string, unwrapLinks: boolean): string {
-  const html = render(extractOneLiner(body), { inline: true, allowIframes: false });
+  const html = render(extractOneLiner(body), { inline: true, allowIframes: false })
+    .replace(
+      /<\/?([a-z][a-z0-9]*)\b[^>]*>/gi,
+      (tag, name: string) =>
+        INLINE.has(name.toLowerCase()) ? tag.replace(/\sclass="[^"]*"/g, "") : "",
+    );
   return scopeBody(html, slug, unwrapLinks);
 }
 

@@ -79,9 +79,13 @@ function tocHtml(headings: Heading[]): string {
 </nav>`;
 }
 
-/** The frame's content around `article`, the rendered and sanitized docs. */
-export function docsBody(article: string): string {
-  const headings = headingsOf(article);
+/**
+ * The frame's content around `article`, the rendered and sanitized docs. The contents are read
+ * from `docs`, the docs' own HTML before the recent releases are appended: a release body never
+ * adds an entry.
+ */
+export function docsBody(article: string, docs = article): string {
+  const headings = headingsOf(docs);
   return `<div class="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12 xl:grid-cols-[13rem_minmax(0,1fr)_10rem]">
 ${sidebarHtml(headings)}
 <article data-prose class="${DOCS_PROSE}">

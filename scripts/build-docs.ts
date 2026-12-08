@@ -82,7 +82,7 @@ function docsPage(inputs: SiteInputs, releases: Release[] | null): string {
     twin: "/llms.txt",
     hero: DOCS_HERO,
     crew: fragment("docs-crew", "the docs page"),
-    body: docsBody([markdown, recent, link].join("\n")),
+    body: docsBody([markdown, recent, link].join("\n"), markdown),
     scripts: ["/js/copy.js", "/js/docs.js"],
     version: inputs.version,
     appUrl: inputs.appUrl,
