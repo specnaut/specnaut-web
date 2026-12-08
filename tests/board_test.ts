@@ -73,3 +73,12 @@ Deno.test("the build pre-renders the first state: four columns, its cards, no in
   assert(!html.includes("style="), "an inline style");
   assertEquals((html.match(/<template data-holder="/g) ?? []).length, 4);
 });
+
+// The picture is aria-hidden; a scroller Chrome made focusable would put a Tab stop on nothing a
+// screen reader can name. It leaves the tab order, and a phone can still swipe it (`inert`
+// would block the swipe too).
+Deno.test("the board's scroller takes no keyboard focus, and stays swipeable", () => {
+  const scroller = boardHtml().match(/<div[^>]*overflow-x-auto[^>]*>/)?.[0] ?? "";
+  assert(scroller.includes('tabindex="-1"'), scroller);
+  assert(!/\sinert[\s>]/.test(scroller), scroller);
+});

@@ -61,7 +61,7 @@ export function boardHtml(s: State = initialState()): string {
     </div>
   </div>
   <div aria-hidden="true" class="relative rounded-3xl border border-white/10 bg-space-800/80 p-3 backdrop-blur md:p-5">
-    <div class="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:pb-0">
+    <div tabindex="-1" class="-mx-3 flex snap-x snap-mandatory scroll-px-3 gap-3 overflow-x-auto px-3 pb-2 lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0 lg:pb-0">
 ${COLUMNS.map((_, col) => columnHtml(s, col)).join("\n")}
     </div>
   </div>
