@@ -37,7 +37,7 @@ export interface PageHero {
   lede: string;
 }
 
-/** The plate: one or two words of a heading, set on a tilted peach label (DESIGN-SYSTEM § 2). */
+/** The plate: one or two words of a heading, set on a tilted peach label (DESIGN.md, rule 2). */
 export const PLATE =
   "relative inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_6px_0_#c2773a]";
 

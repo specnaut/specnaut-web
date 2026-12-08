@@ -13,7 +13,7 @@ import { type Layout, measureLayout } from "./_measure.ts";
 
 const SPACE_900 = "rgb(12, 12, 16)";
 
-/** Robots out on each hero, by width: one arrangement per tier (DESIGN-SYSTEM § 5). */
+/** Robots out on each hero, by width: one arrangement per tier (DESIGN.md, rule 5). */
 const BOTS: Record<string, number[]> = {
   "/": [3, 4, 6, 8, 10],
   "/docs/": [2, 2, 3, 3, 5],

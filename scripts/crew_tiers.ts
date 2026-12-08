@@ -10,7 +10,7 @@
  */
 import { bot, type Tier } from "./crew.ts";
 
-/** The home's first screen: three on a phone, then four, six, eight, ten (DESIGN-SYSTEM § 5). */
+/** The home's first screen: three on a phone, then four, six, eight, ten (DESIGN.md, rule 5). */
 export const HOME_TIERS: Tier[] = [
   {
     show: "sm:hidden",

@@ -1,5 +1,5 @@
 // The site's stylesheet is compiled by Tailwind from design/mockups/tw.js and
-// nothing else (DESIGN-SYSTEM.md § 7). These tests compile real content and
+// nothing else (DESIGN.md, rule 7). These tests compile real content and
 // read the CSS that comes out.
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";

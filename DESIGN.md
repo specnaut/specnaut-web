@@ -1,8 +1,27 @@
-# DESIGN.md — how specnaut-web is wired to the design system
+# DESIGN.md — how specnaut-web looks, and how it is held to it
 
-The rules are the shared design system's (`DESIGN-SYSTEM.md` in the Specnaut workspace); the
-approved target is the mockups under [`design/mockups/`](design/mockups/). This file records how
-this site builds them, and every place it deviates from them, with the reason.
+The approved target is the mockups under [`design/mockups/`](design/mockups/). This file states the
+rules the site keeps, how the build wires them, what enforces each one, and every place the site
+deviates from the mockups, with the reason.
+
+## The rules
+
+1. **Dark only.** Every page is the dark site on the `space-900` ground, whatever the visitor's
+   system prefers.
+2. **The plate.** A page heading may set one or two of its words on a tilted peach label; no other
+   emphasis competes with it.
+3. **Contrast.** Text holds at least 4.5:1 against the surface it sits on, glass included.
+4. **Responsive.** Tailwind's own breakpoints: `sm` 640, `md` 768, `lg` 1024, `xl` 1280. Nothing
+   scrolls sideways at 375px. A touch target is 44px on a phone and may be 32px from `md`; a link
+   inside running text is exempt. Type steps at the breakpoints.
+5. **The crew.** Each hero shows one arrangement of robots per width tier, fewer the narrower the
+   screen, and no robot covers the copy it floats around.
+6. **Motion.** Everything that moves stops under the system's reduced-motion setting and under the
+   page's own "Pause motion" switch; a stopped page reads the same.
+7. **Styling.** Tailwind only, from the one theme. No hand-written stylesheet and no inline style; a
+   value that differs per element (a robot's delay, its spot) is a class generated from typed data.
+8. **Nothing from a third party at load.** The fonts, the stylesheet and the scripts are served by
+   the site itself.
 
 ## The theme and the stylesheet
 
@@ -13,44 +32,47 @@ this site builds them, and every place it deviates from them, with the reason.
 - **One stylesheet, compiled: `/site.css`.** `deno task docs:css` writes it into `docs-dist/`;
   nothing in the repository is a stylesheet. Tailwind and postcss are pinned by `npm:` specifiers
   and a frozen lockfile, with no `node_modules`, so no package script runs.
+- **The fonts are the site's own** (`scripts/fonts.ts`): the four families the theme names, from
+  Fontsource packages pinned in `deno.json`, Latin subsets in woff2. Their `@font-face` rules head
+  `/site.css` and the files are served from `/fonts/`; each family's OFL licence is in
+  [`LICENSES/`](LICENSES/).
 - **Tailwind reads the source tree, never the built pages** (`docs/site/`, `scripts/`, and the
   fragments the build renders from data). A built page holds release notes fetched at build time;
   scanned, a class written in one would become live CSS.
-- **Rendered Markdown carries no class.** The docs and every release body come out of the GFM
-  sanitizer untouched; their look is descendant variants (`[&_h2]:…`) on the trusted wrapper around
+- **Rendered Markdown is styled from outside.** The docs and every release body come out of the GFM
+  sanitizer, which keeps only its own short list of classes (a heading's `anchor`, an alert's
+  `markdown-alert-*`); their look is descendant variants (`[&_h2]:…`) on the trusted wrapper around
   them, spelled in `scripts/prose.ts`.
 
-## Enforcement (DESIGN-SYSTEM § 7)
+## Enforcement
 
-| Rule                                                                                                                                | Held by                                                                                               |
-| :---------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| No stylesheet beside the theme                                                                                                      | `tests/styling_contract_test.ts`: no CSS file under `docs/site/`                                      |
-| No inline style                                                                                                                     | the same test (sources and built pages), and every page's CSP (`style-src` without `'unsafe-inline'`) |
-| Every page links the compiled sheet only                                                                                            | the same test                                                                                         |
-| Text holds 4.5:1                                                                                                                    | `tests/contrast_test.ts` from the tw.js tokens, and axe in `deno task test:browser`                   |
-| No sideways scroll, 44px targets on a phone, robots clear of the copy, robot count per tier, nothing animating under reduced motion | `e2e/site_test.ts` (`deno task test:browser`), at 375, 640, 768, 1024 and 1280 px                     |
-
-## Breakpoints, touch size, type
-
-Tailwind's own `sm` 640, `md` 768, `lg` 1024, `xl` 1280, as the mockups use them. Touch targets are
-44px on a phone and may be 32px from `md` (DESIGN-SYSTEM § 5). Type steps at those breakpoints, as
-the mockups set it.
+| Rule                                  | Held by                                                                                                  |
+| :------------------------------------ | :------------------------------------------------------------------------------------------------------- |
+| 1. Dark only                          | `tests/page_template_test.ts`, and `e2e/site_test.ts` with the system preferring light and dark          |
+| 3. Contrast                           | `tests/contrast_test.ts` from the tw.js tokens, and axe in `deno task test:browser`                      |
+| 4. No sideways scroll, touch size     | `e2e/site_test.ts` (`deno task test:browser`), at 375, 640, 768, 1024 and 1280 px                        |
+| 5. Robots per tier, clear of the copy | the same: the copy is marked `data-keep-clear`, and a page with none marked fails                        |
+| 6. Motion stops when asked            | the same under reduced motion, and `e2e/motion_test.ts` for the switch                                   |
+| 7. No stylesheet beside the theme     | `tests/styling_contract_test.ts`: no CSS file under `docs/site/`                                         |
+| 7. No inline style                    | the same test (sources and built pages), and every page's CSP (`style-src 'self'`)                       |
+| 8. Nothing from a third party         | the same test (the CSP's `style-src` and `font-src`), `tests/fonts_test.ts`, and the browser checks' log |
 
 ## Behaviour without a stylesheet's help
 
 Plain ES modules under `docs/site/js/`, each an enhancement of a page that reads the same without
-it: `sky.js` (the canvas of stars and comets), `nav.js` (the bar docking), `parallax.js`, `copy.js`
-(the copy buttons, with their live region), `board.js` over the pure, unit-tested `board_model.js`,
-and `docs.js` (code copy buttons, the contents' search, the section marker). Under reduced motion no
-timer that drives an animation starts.
+it: `motion.js` (whether anything may move, and the bar's "Pause motion" switch, remembered across
+visits), `sky.js` (the canvas of stars and comets), `nav.js` (the bar docking), `parallax.js`,
+`copy.js` (the copy buttons, with their live region), `board.js` over the pure, unit-tested
+`board_model.js`, and `docs.js` (code copy buttons, the contents' search, the section marker). With
+motion off no timer or frame loop that drives an animation runs.
 
 ## Deviations from the mockups
 
-1. **Dark only, whatever the visitor's preference.** The site is dark only (DESIGN-SYSTEM § 1);
-   "light and dark" in the issue is read as both system preferences rendering the dark site, which
-   the browser checks verify. The theme toggle is retired.
-2. **Per-robot values are generated classes, not inline custom properties.** DESIGN-SYSTEM § 7 lets
-   a per-instance value travel as an inline `--delay`; this site's CSP allows no inline style, so
+1. **Dark only, whatever the visitor's preference** (rule 1). "Light and dark" in the issue is read
+   as both system preferences rendering the dark site, which the browser checks verify. The theme
+   toggle is retired.
+2. **Per-robot values are generated classes, not inline custom properties.** The mockups pass a
+   robot's delay as an inline `--delay`; this site's CSP allows no inline style, so
    `scripts/crew.ts` writes each value as an arbitrary class (`[--delay:190ms]`, `left-[13%]`) from
    typed data, and Tailwind compiles them.
 3. **The docs stay one page.** The mockup's previous/next links belong to a multi-page manual;
@@ -62,11 +84,14 @@ timer that drives an animation starts.
    a phone reader would have no way to the changelog.
 6. **Release notes are the releases' own.** The mockup groups invented notes as Added, Changed,
    Fixed; the site renders each release body as published, its headings in the mockup's group style.
-   A release's kind is the first part of its version that moved; the newest, a major and a minor
-   carry a robot.
-7. **Five home robot spots are nudged by 1 to 3%** where a figure grazed the real copy, which is
-   wider than the mockup's (`scripts/crew_tiers.ts`).
+   A release's kind is the first part of its version that moved since the highest stable release
+   below it; the latest stable release, a major and a minor carry a robot.
+7. **Six robot spots are nudged by 1 to 4%** where a figure grazed the real copy, which is wider
+   than the mockup's (`scripts/crew_tiers.ts`).
 8. **The board's working dot is `cyan-eye` and pulses only with motion allowed** (the mockup's
    `bg-cyan-300 animate-pulse` is a palette class outside the theme, and would pulse under reduced
    motion). The "Log in" button is 44px tall on a phone, 40px from `md`.
-9. **`design/mockups/login.html` is not built here**: sign-in is served by the hosted app.
+9. **The bar carries a "Pause motion" switch** the mockups do not draw (rule 6): the board, the sky
+   and the drift otherwise run for as long as the page is open.
+10. **The fonts are self-hosted** (rule 8); the mockups load them from Google Fonts.
+11. **`design/mockups/login.html` is not built here**: sign-in is served by the hosted app.

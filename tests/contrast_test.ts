@@ -1,5 +1,5 @@
 // Every text colour the site sets must hold 4.5:1 on every surface it sits on
-// (DESIGN-SYSTEM.md § 3). The values are read from design/mockups/tw.js, the one
+// (DESIGN.md, rule 3). The values are read from design/mockups/tw.js, the one
 // theme source, so a token change that breaks a pair fails here before a page
 // ships it. A token with an opacity (`ink-muted/80`) is composited over its
 // surface first, as the browser paints it.

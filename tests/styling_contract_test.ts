@@ -1,4 +1,4 @@
-// DESIGN-SYSTEM.md § 7, as this site enforces it (DESIGN.md): Tailwind only.
+// DESIGN.md, rules 7 and 8: Tailwind only, and nothing from a third party.
 // No stylesheet is written by hand, nothing is styled inline, and every page
 // links the one stylesheet the build compiles from design/mockups/tw.js. A
 // page's CSP allows no inline style, so an inline one would also be dropped.
