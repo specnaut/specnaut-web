@@ -36,6 +36,7 @@ import {
   SKILL_PATH,
   substitute,
 } from "./build_values.ts";
+import { docsBody } from "./docs_page.ts";
 import { fragment } from "./fragments.ts";
 import { copyLandingSite, type SiteSink } from "./landing.ts";
 import { pageHtml } from "./page_template.ts";
@@ -96,7 +97,8 @@ function docsPage(inputs: SiteInputs, releases: Release[] | null): string {
     twin: "/llms.txt",
     hero: DOCS_HERO,
     crew: fragment("docs-crew", "the docs page"),
-    body: `<article class="markdown-body">\n${[markdown, recent, link].join("\n")}\n</article>`,
+    body: docsBody([markdown, recent, link].join("\n")),
+    scripts: ["/js/copy.js", "/js/docs.js"],
     version: inputs.version,
     appUrl: inputs.appUrl,
   });
