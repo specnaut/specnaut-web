@@ -19,6 +19,15 @@ import {
 import { botImg, type BotName, driftClasses } from "./crew.ts";
 import { RELEASE_PROSE } from "./prose.ts";
 
+/** The changelog page hero's words. */
+export const CHANGELOG_HERO = {
+  eyebrow: "Changelog",
+  title: "Every",
+  plate: "launch",
+  lede:
+    "What changed in each release, newest first. The same notes are published as Markdown for your agent.",
+};
+
 export type Kind = "major" | "minor" | "patch";
 
 const SEMVER = /^v(\d+)\.(\d+)\.(\d+)/;

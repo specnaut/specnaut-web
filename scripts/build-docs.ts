@@ -20,7 +20,7 @@
  * `/changelog.md` paths are public and linked — they must NEVER move.
  */
 import { render } from "@deno/gfm";
-import { changelogHtml } from "./changelog_page.ts";
+import { CHANGELOG_HERO, changelogHtml } from "./changelog_page.ts";
 import {
   changelogMarkdown,
   recentReleasesHtml,
@@ -36,7 +36,7 @@ import {
   SKILL_PATH,
   substitute,
 } from "./build_values.ts";
-import { docsBody } from "./docs_page.ts";
+import { DOCS_HERO, docsBody } from "./docs_page.ts";
 import { fragment } from "./fragments.ts";
 import { copyLandingSite, type SiteSink } from "./landing.ts";
 import { pageHtml } from "./page_template.ts";
@@ -50,21 +50,6 @@ const DOCS_DESCRIPTION =
   "Specnaut — enhanced spec-kit CLI with auto-chained workflow, review phase, and backlog. Distributed as a single native binary.";
 const CHANGELOG_DESCRIPTION =
   "Every published release of the Specnaut CLI, newest first, with its full release notes.";
-
-const DOCS_HERO = {
-  eyebrow: "Documentation",
-  title: "The flight",
-  plate: "manual",
-  lede:
-    "Install it, plan your first task, and learn what each agent does. Also served as plain Markdown for your agent.",
-};
-const CHANGELOG_HERO = {
-  eyebrow: "Changelog",
-  title: "Every",
-  plate: "launch",
-  lede:
-    "What changed in each release, newest first. The same notes are published as Markdown for your agent.",
-};
 
 /** Always in llms.txt: the full history is linked, never inlined (it would crowd out the docs). */
 const TWIN_LINK = `Full release history: [${TWIN_PATH}](${SITE_URL}${TWIN_PATH})`;

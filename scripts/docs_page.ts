@@ -6,6 +6,15 @@
  */
 import { DOCS_PROSE } from "./prose.ts";
 
+/** The docs page hero's words. */
+export const DOCS_HERO = {
+  eyebrow: "Documentation",
+  title: "The flight",
+  plate: "manual",
+  lede:
+    "Install it, plan your first task, and learn what each agent does. Also served as plain Markdown for your agent.",
+};
+
 export interface Heading {
   level: 2 | 3;
   id: string;
