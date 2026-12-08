@@ -1,9 +1,10 @@
 /**
  * Markup the build generates from typed data rather than writes by hand: the robots around each
- * hero. A landing partial places one with `<!-- generate: <name> -->` on a line of its own
+ * hero, a band's big robot, the lists of robots with a job each. A landing partial places one with `<!-- generate: <name> -->` on a line of its own
  * (landing.ts); the generated pages call it directly. Tailwind reads every fragment named here
  * (tailwind.ts), so a class only a fragment spells is still compiled.
  */
+import { flightHtml } from "./bands.ts";
 import { bigBot, crewHtml } from "./crew.ts";
 import { CHANGELOG_TIERS, DOCS_TIERS, HOME_TIERS } from "./crew_tiers.ts";
 
@@ -15,6 +16,7 @@ import { CHANGELOG_TIERS, DOCS_TIERS, HOME_TIERS } from "./crew_tiers.ts";
 export const FRAGMENTS: Record<string, (...words: string[]) => string> = {
   "big-bot": (name, mode, flip) => bigBot(name, mode, flip),
   "home-crew": () => crewHtml(HOME_TIERS),
+  flight: () => flightHtml(),
   "docs-crew": () => crewHtml(DOCS_TIERS),
   "changelog-crew": () => crewHtml(CHANGELOG_TIERS),
 };

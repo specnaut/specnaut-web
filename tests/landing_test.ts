@@ -13,8 +13,8 @@ const VALUES = buildValues("9.8.7", "https://app.example.test");
 /** One id from each partial of the landing: each one present means each one was included. */
 const SECTION_IDS = [
   "hero-title",
-  "steps-title",
-  "features-title",
+  "why-title",
+  "how-title",
   "agents",
   "cloud-title",
   "closing-title",
