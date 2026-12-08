@@ -26,7 +26,7 @@ function startSearch(nav) {
   const label = nav.querySelector("[data-search]");
   const input = label?.querySelector("input");
   if (!input) return;
-  label.hidden = false;
+  label.dataset.ready = ""; // shown by its class's data-[ready] variant
   const entries = [...nav.querySelectorAll("[data-toc]")];
   input.addEventListener("input", () => {
     const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);

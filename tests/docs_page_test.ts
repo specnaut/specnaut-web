@@ -39,3 +39,16 @@ Deno.test("the article is wrapped, never rewritten, and carries a live region fo
   assertStringIncludes(html, 'id="copy-status"');
   assert(!html.includes("style="), "an inline style");
 });
+
+// The `hidden` attribute loses to a `flex` class, so the search field showed before its script
+// could run it; it is hidden by class, and docs.js shows it by marking it ready.
+Deno.test("the search field is hidden until docs.js marks it ready", async () => {
+  const label = docsBody('<h2 id="a">A</h2>').match(/<label data-search[^>]*>/)?.[0] ?? "";
+  const attributes = label.replace(/class="[^"]*"/, "");
+  assert(!/\shidden[\s>]/.test(attributes), `the hidden attribute fights the class: ${label}`);
+  const classes = label.match(/class="([^"]+)"/)?.[1].split(" ") ?? [];
+  assert(classes.includes("hidden") && classes.includes("data-[ready]:flex"), label);
+  assert(!classes.includes("flex"), label);
+  const script = await Deno.readTextFile("docs/site/js/docs.js");
+  assert(script.includes('label.dataset.ready = ""'), "docs.js never shows the field");
+});

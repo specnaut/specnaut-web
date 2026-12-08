@@ -60,7 +60,7 @@ function sidebarHtml(headings: Heading[]): string {
 <div class="border-t border-white/10 p-4">${list}</div>
 </details>
 <nav aria-label="Docs" class="hidden lg:sticky lg:top-28 lg:block lg:max-h-[calc(100vh-9rem)] lg:self-start lg:overflow-y-auto">
-<label data-search hidden class="mb-6 flex h-10 items-center gap-2 rounded-xl border border-white/10 bg-space-950/70 px-3 text-sm text-ink-muted focus-within:border-indigo-brand/60">
+<label data-search class="mb-6 hidden h-10 data-[ready]:flex items-center gap-2 rounded-xl border border-white/10 bg-space-950/70 px-3 text-sm text-ink-muted focus-within:border-indigo-brand/60">
 <span aria-hidden="true">⌕</span><input type="search" placeholder="Search the docs" aria-label="Search the docs" class="w-full bg-transparent text-ink outline-none placeholder:text-ink-muted" />
 </label>
 ${list}
