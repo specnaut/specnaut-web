@@ -1,6 +1,8 @@
 // The mockups' Tailwind theme: the site's own tokens, dark only. Every style the pages use
 // comes from here or from a utility class; there is no stylesheet beside it.
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+/** The keyframes the components below animate with, by name. */
+const ANIMATED = ["drift", "arrive", "rise", "peek", "ping-once"];
 const FIELD =
   "radial-gradient(ellipse 46% 38% at 50% 50%, rgba(0,0,0,0.12), rgba(0,0,0,0.55) 55%, #000 100%)";
 
@@ -51,8 +53,12 @@ tailwind.config = {
     },
   },
   plugins: [
-    function ({ addBase, addComponents }) {
+    function ({ addBase, addComponents, theme }) {
       addBase({ html: { background: "#0c0c10" } });
+      // Tailwind emits a keyframe only for an `animate-*` utility that names it. These five are
+      // named by the components below, never by a utility, so they are given to the base
+      // layer by hand: without it, no bot floats, arrives or rises.
+      for (const name of ANIMATED) addBase({ [`@keyframes ${name}`]: theme(`keyframes.${name}`) });
       addComponents({
         ".bot-drift": { animation: "drift var(--dur) ease-in-out var(--delay) infinite alternate" },
         ".bot-arrive": { animation: `arrive 700ms ${EASE} var(--delay) both` },
