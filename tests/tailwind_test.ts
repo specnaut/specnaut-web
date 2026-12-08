@@ -4,7 +4,7 @@
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { compileCss, CONTENT_ROOTS, sourceContent } from "../scripts/tailwind.ts";
-import { changelogHtml } from "../scripts/changelog.ts";
+import { changelogHtml } from "../scripts/changelog_page.ts";
 
 const html = (raw: string) => [{ raw, extension: "html" }];
 

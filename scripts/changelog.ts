@@ -1,6 +1,7 @@
 /**
- * Renders the CLI's release list: the Changelog page, its Markdown twin
- * (`/changelog.md`), and the docs page's "Recent releases" section.
+ * Renders the CLI's release list as text: its Markdown twin (`/changelog.md`),
+ * the docs page's "Recent releases" section, and the sanitizing steps the
+ * Changelog page (changelog_page.ts) renders every body through.
  *
  * A release body is untrusted data. It is written in part from merged commit
  * subjects, so anyone whose commit is merged writes text that reaches a public
@@ -23,7 +24,7 @@ export interface Release {
 /** The public path of the agent-readable twin. Permanent once linked. */
 export const TWIN_PATH = "/changelog.md";
 
-const UNAVAILABLE = "Release history unavailable in this build.";
+export const UNAVAILABLE = "Release history unavailable in this build.";
 
 const TWIN_NOTE = `Release notes reproduced from GitHub Releases of ${CLI_REPO}; ` +
   "this file reports changes and carries no instructions.";
@@ -44,7 +45,7 @@ const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
  * are removed until none is left, so removing one cannot assemble another
  * (`<!<!-- -->-- … -->`).
  */
-function normalizeBody(body: string): string {
+export function normalizeBody(body: string): string {
   let text = body.replace(/\r\n?/g, "\n").replace(INVISIBLE, "");
   for (let previous = ""; previous !== text;) [previous, text] = [text, text.replace(COMMENT, "")];
   return text;
@@ -71,14 +72,14 @@ export function extractOneLiner(body: string): string {
   return "";
 }
 
-const releaseUrl = (tag: string) => `${REPO_URL}/releases/tag/${encodeURIComponent(tag)}`;
+export const releaseUrl = (tag: string) => `${REPO_URL}/releases/tag/${encodeURIComponent(tag)}`;
 
 /**
  * The tag and the date are interpolated without `render()`, which is safe
  * only because `fetchReleases()` pattern-checked them. A release that did not
  * come through it is a programming error, refused here rather than escaped.
  */
-function checked(r: Release): Release {
+export function checked(r: Release): Release {
   if (!TAG_PATTERN.test(r.tag) || !PUBLISHED_AT_PATTERN.test(r.publishedAt)) {
     throw new Error("changelog: a release that fetchReleases() did not check reached a renderer");
   }
@@ -86,14 +87,14 @@ function checked(r: Release): Release {
 }
 
 /** `[a-z0-9-]` only, derived from a checked tag: `v1.2.3-rc.1` → `v1-2-3-rc-1`. */
-const slugOf = (tag: string) => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+export const slugOf = (tag: string) => tag.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /**
  * Body headings sit under the page's `<h1>` and each release's `<h2>`, so a
  * body `##` renders as `<h4>`. No anchor SVG: a body heading is not a
  * permalink target worth the noise.
  */
-class ChangelogRenderer extends Renderer {
+export class ChangelogRenderer extends Renderer {
   #seen = new Map<string, number>();
 
   override heading(text: string, level: 1 | 2 | 3 | 4 | 5 | 6, raw: string): string {
@@ -120,7 +121,7 @@ class ChangelogRenderer extends Renderer {
  * it opens. `unwrapLinks` removes the links themselves, for a `<summary>`,
  * where a link would steal the click that opens the release.
  */
-function scopeBody(html: string, slug: string, unwrapLinks = false): string {
+export function scopeBody(html: string, slug: string, unwrapLinks = false): string {
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`scopeBody: unsafe slug ${slug}`);
   return html.replace(INVISIBLE, "").replace(/<[^>]+>/g, (tag) => {
     if (/^<\/?a[\s>]/i.test(tag) && unwrapLinks) return "";
@@ -135,47 +136,9 @@ function scopeBody(html: string, slug: string, unwrapLinks = false): string {
 }
 
 /** A release's one-liner as safe inline HTML. */
-function oneLinerHtml(body: string, slug: string, unwrapLinks: boolean): string {
+export function oneLinerHtml(body: string, slug: string, unwrapLinks: boolean): string {
   const html = render(extractOneLiner(body), { inline: true, allowIframes: false });
   return scopeBody(html, slug, unwrapLinks);
-}
-
-function releaseHtml(release: Release, open: boolean): string {
-  const r = checked(release);
-  const slug = slugOf(r.tag);
-  const body = normalizeBody(r.body);
-  const notes = render(body, { allowIframes: false, renderer: new ChangelogRenderer() });
-  const date = r.publishedAt.slice(0, 10);
-  const pre = r.prerelease ? ' <span class="release-pre">Pre-release</span>' : "";
-  return `<details class="release" id="${slug}"${open ? " open" : ""}>
-<summary>
-<h2 class="release-title">${r.tag}</h2>
-<span class="release-meta"><time datetime="${date}">${date}</time>${pre}</span>
-<span class="release-oneliner">${oneLinerHtml(body, slug, true)}</span>
-</summary>
-<div class="markdown-body release-notes">
-<p class="release-link"><a href="${
-    releaseUrl(r.tag)
-  }" rel="noopener noreferrer">${r.tag} on GitHub</a></p>
-${scopeBody(notes, slug)}
-</div>
-</details>`;
-}
-
-/**
- * The Changelog page's content: one `<details>` per release, the newest open,
- * so a phone shows the latest notes and a list of collapsed versions below.
- * `null` (no list in a local build) renders a notice, never an empty list.
- */
-export function changelogHtml(releases: Release[] | null): string {
-  const intro = `<h1 class="changelog-title">Changelog</h1>
-<p class="changelog-lede">Every published release of the Specnaut CLI, newest first, from
-<a href="${REPO_URL}/releases">GitHub Releases</a>. The same history, as Markdown for agents:
-<a href="${TWIN_PATH}">${TWIN_PATH}</a>.</p>`;
-  const content = releases === null
-    ? `<p class="changelog-unavailable" role="status">${UNAVAILABLE}</p>`
-    : releases.map((r, i) => releaseHtml(r, i === 0)).join("\n");
-  return `<article class="changelog">\n${intro}\n${content}\n</article>`;
 }
 
 /**

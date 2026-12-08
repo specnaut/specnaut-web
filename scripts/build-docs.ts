@@ -20,8 +20,8 @@
  * `/changelog.md` paths are public and linked — they must NEVER move.
  */
 import { render } from "@deno/gfm";
+import { changelogHtml } from "./changelog_page.ts";
 import {
-  changelogHtml,
   changelogMarkdown,
   recentReleasesHtml,
   recentReleasesMarkdown,

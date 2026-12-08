@@ -3,8 +3,8 @@
 // served to agents. Every renderer treats a body as untrusted data.
 
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "jsr:@std/assert@^1";
+import { changelogHtml } from "../scripts/changelog_page.ts";
 import {
-  changelogHtml,
   changelogMarkdown,
   extractOneLiner,
   recentReleasesMarkdown,
