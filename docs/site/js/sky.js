@@ -1,6 +1,8 @@
 // The sky, on one canvas behind every page: pinpoint stars that twinkle and barely drift, and a
-// thin comet every few seconds. Paused while the tab is hidden; with reduced motion it is drawn
-// once and left still. Without this script the sky is its gradient alone.
+// thin comet every few seconds. Paused while the tab is hidden; with motion off (reduced, or
+// paused from the bar) it is drawn once and left still, and `data-running` says which. Without
+// this script the sky is its gradient alone.
+import { moving, onMotionChange } from "./motion.js";
 
 const TINTS = ["240,241,250", "240,241,250", "129,140,248", "253,186,116"];
 
@@ -99,8 +101,8 @@ function tickComets(sky, dt) {
   sky.nextComet = Math.random() < 0.25 ? 0.35 + Math.random() * 0.5 : 3 + Math.random() * 4;
 }
 
-/** Starts the sky on `canvas`; `still` draws it once and never animates. */
-export function startSky(canvas, still) {
+/** Starts the sky on `canvas`: animated while motion is on and the tab shown, else drawn still. */
+export function startSky(canvas) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const sky = { stars: makeStars(), comets: [], nextComet: 1.5, w: 0, h: 0, t: 0 };
@@ -112,7 +114,7 @@ export function startSky(canvas, still) {
     canvas.width = sky.w * dpr;
     canvas.height = sky.h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (still) draw(ctx, sky, 0);
+    if (!moving()) draw(ctx, sky, 0);
   };
   const frame = (now) => {
     const dt = Math.min((now - (last || now)) / 1000, 0.05);
@@ -124,10 +126,13 @@ export function startSky(canvas, still) {
   const onVisible = () => {
     cancelAnimationFrame(raf);
     last = 0;
-    if (!still && !document.hidden) raf = requestAnimationFrame(frame);
+    const run = moving() && !document.hidden;
+    canvas.dataset.running = String(run);
+    if (run) raf = requestAnimationFrame(frame);
   };
   resize();
   addEventListener("resize", resize);
   document.addEventListener("visibilitychange", onVisible);
+  onMotionChange(onVisible);
   onVisible();
 }

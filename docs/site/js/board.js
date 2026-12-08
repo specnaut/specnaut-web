@@ -1,8 +1,9 @@
 // The board, alive: one move per beat for as long as it is on screen (board_model.js decides
 // the move). A card that changes place glides from where it was, measured before and after,
-// with the Web Animations API; a new one drops in. Under reduced motion it never starts, and
-// the board stands as the build rendered it.
+// with the Web Animations API; a new one drops in. With motion off (reduced, or paused from the
+// bar) no beat runs, and the board stands where it was; `data-running` says which.
 import { CARD, cardInner, COLUMNS, countOf, initialState, shown, step } from "./board_model.js";
+import { moving, onMotionChange } from "./motion.js";
 
 const BEAT = 1500;
 const EASE = "cubic-bezier(.3,.7,.2,1)";
@@ -88,18 +89,24 @@ export function startBoard(board) {
   );
   let state = initialState();
   let timer = 0;
+  let seen = false;
   const beat = () => {
     state = step(state);
     render(board, state, holders);
     point(board, state);
   };
-  new IntersectionObserver(([entry]) => {
+  const run = () => {
     clearInterval(timer);
-    if (entry.isIntersecting) timer = setInterval(beat, BEAT);
+    const on = seen && moving();
+    board.dataset.running = String(on);
+    if (on) timer = setInterval(beat, BEAT);
+  };
+  new IntersectionObserver(([entry]) => {
+    seen = entry.isIntersecting;
+    run();
   }, { threshold: 0.25 }).observe(board);
+  onMotionChange(run);
 }
 
-if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const board = document.querySelector("[data-board]");
-  if (board) startBoard(board);
-}
+const board = document.querySelector("[data-board]");
+if (board) startBoard(board);

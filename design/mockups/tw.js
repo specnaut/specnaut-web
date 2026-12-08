@@ -95,6 +95,11 @@ tailwind.config = {
         "@media (prefers-reduced-motion: reduce)": {
           ".bot-drift, .bot-arrive, .rise, .peek, .ping-once": { animation: "none" },
         },
+        // The same, on request: a page's "Pause motion" switch sets this class on <html>.
+        ".motion-paused :is(.bot-drift, .bot-arrive, .rise, .peek, .ping-once, [class*='animate-'])":
+          {
+            animation: "none",
+          },
       });
     },
   ],
