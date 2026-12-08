@@ -85,7 +85,9 @@ function drawComet(ctx, c, dt) {
   ctx.fill();
 }
 
-function draw(ctx, sky, dt) {
+/** One frame. A canvas laid out at no width or height (hidden, or not yet sized) is skipped. */
+export function draw(ctx, sky, dt) {
+  if (!sky.w || !sky.h) return;
   sky.t += dt;
   ctx.clearRect(0, 0, sky.w, sky.h);
   drawStars(ctx, sky, dt);
