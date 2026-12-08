@@ -1,7 +1,15 @@
 {
   "version": "1.0.0",
   "tasks": {
-    "docs:build": "deno run --allow-read --allow-write --allow-env --allow-net scripts/build-docs.ts",
+    "docs:build": {
+      "description": "Builds the site into docs-dist/: the pages, then the stylesheet compiled from them.",
+      "command": "deno task docs:pages && deno task docs:css"
+    },
+    "docs:pages": "deno run --allow-read --allow-write --allow-env --allow-net scripts/build-docs.ts",
+    "docs:css": {
+      "description": "Compiles docs-dist/site.css with Tailwind from design/mockups/tw.js. No network: it reads the source tree only. --allow-sys=cpus is for Tailwind's file globber, which sizes its pool on load.",
+      "command": "deno run --allow-read --allow-write=docs-dist --allow-env --allow-sys=cpus scripts/tailwind.ts"
+    },
     "docs:check": "deno run --allow-read scripts/check-assets.ts",
     "docs:links": {
       "description": "Runs the public-links rule over the built site; run it after docs:build.",
@@ -11,15 +19,18 @@
     "fmt": "deno fmt",
     "fmt:check": "deno fmt --check",
     "test": {
-      "description": "Runs every test. --allow-run=git is there for tests/public_links_test.ts alone, which lists the tracked files with git ls-files; no other test spawns a process.",
-      "command": "deno test --allow-read --allow-env --allow-net --allow-run=git tests/"
+      "description": "Runs every test. --allow-run=git is there for tests/public_links_test.ts alone, which lists the tracked files with git ls-files; no other test spawns a process. --allow-sys=cpus is for the Tailwind compile the stylesheet tests run.",
+      "command": "deno test --allow-read --allow-env --allow-net --allow-run=git --allow-sys=cpus tests/"
     }
   },
   "imports": {
     "@std/assert": "jsr:@std/assert@^1.0.0",
     "@deno/gfm": "jsr:@deno/gfm@^0.11.0",
-    "@std/html": "jsr:@std/html@^1.0.5"
+    "@std/html": "jsr:@std/html@^1.0.5",
+    "postcss": "npm:postcss@8.5.34",
+    "tailwindcss": "npm:tailwindcss@3.4.19"
   },
+  "lock": { "frozen": true },
   "fmt": {
     "lineWidth": 100,
     "indentWidth": 2,

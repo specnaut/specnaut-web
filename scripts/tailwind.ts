@@ -1,0 +1,64 @@
+/**
+ * Compiles the site's one stylesheet, `docs-dist/site.css`, with Tailwind v3 run in-process
+ * from the theme in `design/mockups/tw.js` (see theme.ts). There is no hand-written stylesheet:
+ * every rule comes from a utility a source names, or from the theme's own plugin.
+ *
+ * What Tailwind scans is the source tree, never the build output. A built page carries release
+ * notes fetched at build time; were they scanned, a class written in a release body would become
+ * live CSS on the public site. Sanitized bodies carry no class, and this keeps them from mattering
+ * if one ever did. The content is read from disk only, so the compile needs no network.
+ *
+ * Usage: deno task docs:css
+ */
+import postcss from "postcss";
+import tailwindcss, { type Config } from "tailwindcss";
+import { loadTheme } from "./theme.ts";
+
+/** One file or fragment for Tailwind to read class names from. */
+export interface Content {
+  raw: string;
+  extension: string;
+}
+
+/** The sources Tailwind reads: the site's HTML and scripts, and the build's templates. */
+export const CONTENT_ROOTS = ["docs/site", "scripts"];
+
+const SCANNED = /\.(html|js|ts)$/;
+
+/** Every scanned file under `dir`, recursively, `_` folders (the partials) included. */
+async function filesUnder(dir: string): Promise<string[]> {
+  const out: string[] = [];
+  for await (const entry of Deno.readDir(dir)) {
+    const path = `${dir}/${entry.name}`;
+    if (entry.isDirectory) out.push(...await filesUnder(path));
+    else if (entry.isFile && SCANNED.test(entry.name)) out.push(path);
+  }
+  return out.sort();
+}
+
+/** The source files under `roots`, read: the content of a production compile. */
+export async function sourceContent(roots = CONTENT_ROOTS): Promise<Content[]> {
+  const files = (await Promise.all(roots.map(filesUnder))).flat();
+  return await Promise.all(files.map(async (path) => ({
+    raw: await Deno.readTextFile(path),
+    extension: path.slice(path.lastIndexOf(".") + 1),
+  })));
+}
+
+const INPUT = "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n";
+
+/** The stylesheet for `content`, compiled with the site's theme. */
+export async function compileCss(content: Content[]): Promise<string> {
+  // tw.js is a browser script, typed loosely; Tailwind validates the plugins it holds.
+  const config = { ...(await loadTheme()), content } as unknown as Config;
+  const result = await postcss([tailwindcss(config)]).process(INPUT, { from: undefined });
+  return result.css;
+}
+
+if (import.meta.main) {
+  const outDir = Deno.args[0] ?? "docs-dist";
+  const css = await compileCss(await sourceContent());
+  await Deno.mkdir(outDir, { recursive: true });
+  await Deno.writeTextFile(`${outDir}/site.css`, css);
+  console.log(`✓ wrote ${outDir}/site.css (${css.length} bytes)`);
+}
