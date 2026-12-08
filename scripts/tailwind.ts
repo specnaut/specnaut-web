@@ -13,6 +13,7 @@
  */
 import postcss from "postcss";
 import tailwindcss, { type Config } from "tailwindcss";
+import { fontFaces } from "./fonts.ts";
 import { FRAGMENTS } from "./fragments.ts";
 import { loadTheme } from "./theme.ts";
 
@@ -55,18 +56,21 @@ export async function sourceContent(roots = CONTENT_ROOTS): Promise<Content[]> {
 
 const INPUT = "@tailwind base;\n@tailwind components;\n@tailwind utilities;\n";
 
-/** The stylesheet for `content`, compiled with the site's theme. */
-export async function compileCss(content: Content[]): Promise<string> {
+/** The stylesheet for `content`, compiled with the site's theme, `faces` (fonts.ts) at its head. */
+export async function compileCss(content: Content[], faces = ""): Promise<string> {
   // tw.js is a browser script, typed loosely; Tailwind validates the plugins it holds.
   const config = { ...(await loadTheme()), content } as unknown as Config;
-  const result = await postcss([tailwindcss(config)]).process(INPUT, { from: undefined });
+  const input = faces ? `${faces}\n${INPUT}` : INPUT;
+  const result = await postcss([tailwindcss(config)]).process(input, { from: undefined });
   return result.css;
 }
 
 if (import.meta.main) {
   const outDir = Deno.args[0] ?? "docs-dist";
-  const css = await compileCss(await sourceContent());
-  await Deno.mkdir(outDir, { recursive: true });
+  const fonts = await fontFaces();
+  const css = await compileCss(await sourceContent(), fonts.css);
+  await Deno.mkdir(`${outDir}/fonts`, { recursive: true });
   await Deno.writeTextFile(`${outDir}/site.css`, css);
-  console.log(`✓ wrote ${outDir}/site.css (${css.length} bytes)`);
+  for (const file of fonts.files) await Deno.copyFile(file.path, `${outDir}/fonts/${file.name}`);
+  console.log(`✓ wrote ${outDir}/site.css (${css.length} bytes) and ${fonts.files.length} fonts`);
 }

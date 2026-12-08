@@ -3,7 +3,7 @@
 // links the one stylesheet the build compiles from design/mockups/tw.js. A
 // page's CSP allows no inline style, so an inline one would also be dropped.
 
-import { assert, assertEquals } from "@std/assert";
+import { assert, assertEquals, assertStringIncludes } from "@std/assert";
 import { buildDocs } from "../scripts/build-docs.ts";
 import { captureSink } from "./_capture_sink.ts";
 
@@ -48,7 +48,7 @@ Deno.test("no source styles anything inline: no style attribute, no <style> elem
   }
 });
 
-Deno.test("every page links the compiled sheet, and no other but its web fonts", async () => {
+Deno.test("every page links the compiled sheet and no other, and its CSP lets no other origin style it", async () => {
   for (const [path, html] of Object.entries(await pages())) {
     const sheets = [
       ...html.matchAll(
@@ -56,8 +56,11 @@ Deno.test("every page links the compiled sheet, and no other but its web fonts",
       ),
     ]
       .map((m) => m[0].match(/href="([^"]+)"/)?.[1]);
-    const own = sheets.filter((href) => !href?.startsWith("https://fonts.googleapis.com/"));
-    assertEquals(own, ["/site.css"], path);
+    assertEquals(sheets, ["/site.css"], path);
+    const csp = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/)?.[1] ?? "";
+    for (const directive of ["style-src 'self';", "font-src 'self';"]) {
+      assertStringIncludes(csp, directive, path);
+    }
     assert(!/\sstyle="/.test(html), `${path} carries an inline style`);
   }
 });

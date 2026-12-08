@@ -31,6 +31,10 @@
     }
   },
   "imports": {
+    "@fontsource-variable/bricolage-grotesque": "npm:@fontsource-variable/bricolage-grotesque@5.3.1",
+    "@fontsource/dm-sans": "npm:@fontsource/dm-sans@5.3.1",
+    "@fontsource/fredoka": "npm:@fontsource/fredoka@5.3.1",
+    "@fontsource/jetbrains-mono": "npm:@fontsource/jetbrains-mono@5.3.1",
     "@std/assert": "jsr:@std/assert@^1.0.0",
     "@deno/gfm": "jsr:@deno/gfm@^0.11.0",
     "@std/html": "jsr:@std/html@^1.0.5",

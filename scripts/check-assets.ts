@@ -35,7 +35,7 @@ let checked = 0;
 
 /** Every local path `html` references: each `src` and `href`, and each candidate of a `srcset`. */
 function localRefs(html: string): string[] {
-  const refs = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:png|jpe?g|svg|webp|css|js))"/g)]
+  const refs = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:png|jpe?g|svg|webp|css|js|woff2))"/g)]
     .map((m) => m[1]);
   for (const [, set] of html.matchAll(/srcset="([^"]+)"/g)) {
     refs.push(
@@ -53,6 +53,13 @@ for await (const file of htmlFiles(SITE)) {
       missing.push(`${file} → ${ref}`);
     }
   }
+}
+
+// The stylesheet's own references: the fonts its @font-face rules serve.
+const sheet = await Deno.readTextFile(join(SITE, "site.css")); // a build without one has failed
+for (const [, ref] of sheet.matchAll(/url\((\/[^)]+)\)/g)) {
+  checked++;
+  if (!(await fileExists(join(SITE, ref.slice(1))))) missing.push(`site.css → ${ref}`);
 }
 
 if (missing.length > 0) {

@@ -2,17 +2,13 @@
 <!-- No inline script, no inline style: every rule is in /site.css, every script a file. -->
 <meta
   http-equiv="Content-Security-Policy"
-  content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://github.com https://*.githubusercontent.com; media-src 'self' https://github.com https://*.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"
+  content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: https://github.com https://*.githubusercontent.com; media-src 'self' https://github.com https://*.githubusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'"
 />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <!-- The site is dark only (DESIGN-SYSTEM.md § 1), whatever the visitor's preference. -->
 <meta name="color-scheme" content="dark" />
 <link rel="icon" type="image/svg+xml" href="/assets/logo/specnaut-mark.svg" />
 <link rel="stylesheet" href="/site.css" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link
-  href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-  rel="stylesheet"
-/>
+<link rel="preload" href="/fonts/dm-sans-latin-400-normal.woff2" as="font" type="font/woff2"
+  crossorigin />
 <script type="module" src="/js/site.js"></script>
