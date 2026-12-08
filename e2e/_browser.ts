@@ -102,12 +102,15 @@ export async function context(browser: Browser, s: Setting) {
     reducedMotion: s.reduced ? "reduce" : "no-preference",
   });
   const problems: string[] = [];
+  const aborted = new Set<string>();
+  // Chromium logs each request the route below aborts as a console error; that
+  // abort is judged by `remoteIsFault`, so its echo is not a second problem.
   ctx.on("console", (msg) => {
-    if (msg.type() === "error") problems.push(`console: ${msg.text()}`);
+    if (msg.type() !== "error" || aborted.has(msg.location().url)) return;
+    problems.push(`console: ${msg.text()}`);
   });
   const local = (url: string) =>
     /^(data|about|blob):/.test(url) || new URL(url).hostname === "127.0.0.1";
-  const aborted = new Set<string>();
   await ctx.route((url) => !local(url.href), async (route) => {
     const req = route.request();
     if (remoteIsFault(req.url(), req.resourceType())) problems.push(`remote: ${req.url()}`);
