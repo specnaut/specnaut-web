@@ -71,7 +71,7 @@ Deno.test("an include left unexpanded fails the build instead of publishing a co
 Deno.test("every other file is copied byte for byte, never rewritten", async () => {
   const sink = captureSink();
   const written = await copyLandingSite("docs/site", "out", VALUES, sink);
-  assertEquals(sink.copies.get("out/landing.js"), "docs/site/landing.js");
+  assertEquals(sink.copies.get("out/js/copy.js"), "docs/site/js/copy.js");
   assertEquals(sink.copies.get("out/assets/og-card.png"), "docs/site/assets/og-card.png");
   assertEquals([...sink.texts.keys()].filter((p) => !p.endsWith(".html")), []);
   assertEquals(written.sort(), [...sink.texts.keys(), ...sink.copies.keys()].sort());

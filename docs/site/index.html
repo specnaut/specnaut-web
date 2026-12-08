@@ -1,9 +1,8 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="bg-space-900">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+    <!-- include: _shared/head.html -->
+    <script type="module" src="/js/copy.js"></script>
 
     <title>Specnaut — a coordinated team of AI agents across 6 harnesses</title>
     <meta
@@ -14,25 +13,6 @@
 
     <link rel="canonical" href="https://specnaut.com/" />
     <link rel="alternate" type="text/markdown" href="/llms.txt" />
-    <!-- In cascade order: a later sheet refines the rules of an earlier one. -->
-    <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/landing-components.css" />
-    <link rel="stylesheet" href="/landing-hero.css" />
-    <link rel="stylesheet" href="/landing-sections.css" />
-    <link rel="stylesheet" href="/landing-features.css" />
-    <link rel="stylesheet" href="/landing.css" />
-
-    <!-- Apply the saved theme before first paint to avoid a flash. -->
-    <script>
-    try {
-      var t = localStorage.getItem("theme");
-      if (t) document.documentElement.dataset.theme = t;
-    } catch (e) {
-      console.warn("theme: saved value unreadable", e);
-    }
-    </script>
-    <script src="/theme.js" defer></script>
-    <script src="/landing.js" defer></script>
 
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://specnaut.com/" />
@@ -49,31 +29,11 @@
       content="9 named AI agents · 6 coding harnesses · 1 curl."
     />
     <meta name="twitter:image" content="https://specnaut.com/assets/og-card.png" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400&family=Press+Start+2P&display=swap"
-      rel="stylesheet"
-    />
   </head>
 
-  <body>
-    <header class="band band-header">
-      <div class="wrap site-header">
-        <a href="/" class="brand" aria-label="Specnaut home">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="brand-name">Specnaut</span>
-        </a>
-        <nav class="site-nav" aria-label="Primary">
-          <a href="#agents">Agents</a>
-          <a href="/docs/">Docs</a>
-          <a href="/changelog/">Changelog</a>
-          <a href="https://github.com/specnaut/specnaut-cli">GitHub</a>
-          <a class="nav-cloud" href="__SPECNAUT_APP_URL__">Cloud →</a>
-        </nav>
-      </div>
-    </header>
+  <body class="bg-space-900 font-sans text-ink antialiased">
+    <!-- include: _shared/sky.html -->
+    <!-- include: _shared/nav.html -->
 
     <main>
       <!-- include: _landing/hero.html -->
@@ -88,18 +48,6 @@
     <!-- Announces a copy's outcome: a button's changed label is not read out on its own. -->
     <p class="sr-only" id="copy-status" role="status" aria-live="polite"></p>
 
-    <footer class="band band-footer">
-      <div class="wrap site-footer">
-        <p>
-          Specnaut
-          <a href="https://github.com/specnaut/specnaut-cli/releases/tag/v__SPECNAUT_VERSION__"
-          >v__SPECNAUT_VERSION__</a>
-          · <a href="/llms.txt">llms.txt</a>
-          · <a href="/docs/">docs</a>
-          · <a href="https://github.com/specnaut/specnaut-cli">github.com/specnaut/specnaut-cli</a>
-        </p>
-        <!-- include: _shared/theme-toggle.html -->
-      </div>
-    </footer>
+    <!-- include: _shared/footer.html -->
   </body>
 </html>

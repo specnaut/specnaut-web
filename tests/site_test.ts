@@ -93,18 +93,16 @@ Deno.test("a hostile first bullet reaches the docs page only sanitized and scope
   for (const banned of ["<iframe", "javascript:", "target=", "onerror", "alert(1)"]) {
     assert(!docs.includes(banned), `${banned} reached /docs/`);
   }
-  assertEquals(docs.match(/id="theme-toggle"/g)?.length, 1, "a body id collides with the toggle");
-  assertEquals(docs.match(/<script/g)?.length, 2, "a body script reached /docs/");
+  assert(!docs.includes('id="theme-toggle"'), "a body id reached the page unscoped");
+  const scripts = docs.match(/<script[^>]*>/g) ?? [];
+  assert(scripts.length > 0, "the shell's scripts vanished");
+  for (const tag of scripts) {
+    assert(/^<script type="module" src="\/js\/[\w-]+\.js">$/.test(tag), tag);
+  }
   const start = docs.indexOf('<h2 id="recent-releases">');
   const recent = docs.slice(start, docs.indexOf("</ul>", start));
   assertStringIncludes(recent, "lead", "the hostile bullet is not in the recent section");
   for (const a of recent.match(/<a\b[^>]*>/g) ?? []) {
     assertEquals(a.match(/rel="[^"]*"/g), ['rel="noopener noreferrer"'], a);
   }
-});
-
-Deno.test("only the changelog page loads changelog.css", () => {
-  const files = renderSite(INPUTS, RELEASES);
-  assertStringIncludes(files["changelog/index.html"], 'href="/changelog.css"');
-  assert(!files["docs/index.html"].includes("changelog.css"));
 });

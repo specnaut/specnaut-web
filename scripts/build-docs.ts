@@ -49,6 +49,21 @@ const DOCS_DESCRIPTION =
 const CHANGELOG_DESCRIPTION =
   "Every published release of the Specnaut CLI, newest first, with its full release notes.";
 
+const DOCS_HERO = {
+  eyebrow: "Documentation",
+  title: "The flight",
+  plate: "manual",
+  lede:
+    "Install it, plan your first task, and learn what each agent does. Also served as plain Markdown for your agent.",
+};
+const CHANGELOG_HERO = {
+  eyebrow: "Changelog",
+  title: "Every",
+  plate: "launch",
+  lede:
+    "What changed in each release, newest first. The same notes are published as Markdown for your agent.",
+};
+
 /** Always in llms.txt: the full history is linked, never inlined (it would crowd out the docs). */
 const TWIN_LINK = `Full release history: [${TWIN_PATH}](${SITE_URL}${TWIN_PATH})`;
 
@@ -78,6 +93,7 @@ function docsPage(inputs: SiteInputs, releases: Release[] | null): string {
     description: DOCS_DESCRIPTION,
     canonical: `${SITE_URL}/docs/`,
     twin: "/llms.txt",
+    hero: DOCS_HERO,
     body: `<article class="markdown-body">\n${[markdown, recent, link].join("\n")}\n</article>`,
     version: inputs.version,
     appUrl: inputs.appUrl,
@@ -91,7 +107,7 @@ function changelogPage(inputs: SiteInputs, releases: Release[] | null): string {
     description: CHANGELOG_DESCRIPTION,
     canonical: `${SITE_URL}/changelog/`,
     twin: TWIN_PATH,
-    stylesheets: ["/changelog.css"],
+    hero: CHANGELOG_HERO,
     body: changelogHtml(releases),
     version: inputs.version,
     appUrl: inputs.appUrl,

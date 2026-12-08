@@ -1,6 +1,5 @@
 // The landing as published, shared by every test that runs one of its scripts:
-// its sections and its theme toggle are partials, so the raw index.html has
-// neither.
+// its sections and its shell are partials, so the raw index.html has neither.
 
 import { buildValues } from "../scripts/build_values.ts";
 import { copyLandingSite } from "../scripts/landing.ts";

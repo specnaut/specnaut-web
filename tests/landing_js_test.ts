@@ -1,4 +1,4 @@
-// landing.js against the real assembled landing (the harness is in
+// js/copy.js against the real assembled landing (the harness is in
 // _landing_page.ts). These tests check what a visitor sees and hears after a
 // copy: the button's label and the #copy-status live region, then the label
 // coming back.
@@ -167,6 +167,6 @@ Deno.test("the prompt button is described by the prompt's label", () => {
 
 Deno.test("copying announces its outcome to screen readers", () => {
   assertMatch(LANDING, /<[a-z]+ [^>]*id="copy-status"[^>]*aria-live="polite"/);
-  assertStringIncludes(LANDING, '<script src="/landing.js" defer>');
+  assertStringIncludes(LANDING, '<script type="module" src="/js/copy.js"></script>');
   assertStringIncludes(SCRIPT, 'getElementById("copy-status")');
 });

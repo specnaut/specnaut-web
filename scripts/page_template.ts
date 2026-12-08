@@ -1,78 +1,58 @@
 /**
- * The shell every generated page is rendered into (`/docs/`, `/changelog/`).
- * One template, so the header, the footer, the stylesheets and the theme
- * toggle cannot drift between pages. The landing (`docs/site/index.html`) is
- * hand-written and loads the same `styles.css` and `theme.js`, and includes the
- * same toggle partial.
+ * The shell every generated page is rendered into (`/docs/`, `/changelog/`): the sky, the bar,
+ * a page hero, the framed body riding up over it, the footer. The head, the sky, the bar and the
+ * footer are the partials the landing includes (`docs/site/_shared/`), read here rather than
+ * copied, so the landing and the generated pages cannot drift apart; their placeholders are
+ * filled from the same build values.
  */
-import { CLI_REPO, REPO_URL } from "./releases.ts";
+import { buildValues, substitute } from "./build_values.ts";
 
-/**
- * The footer's theme toggle: the partial the landing includes, read rather than
- * copied, so the landing and the generated pages cannot drift apart.
- */
-const THEME_TOGGLE = await Deno.readTextFile(
-  new URL("../docs/site/_shared/theme-toggle.html", import.meta.url),
-);
+const shared = (name: string) =>
+  Deno.readTextFile(new URL(`../docs/site/_shared/${name}.html`, import.meta.url));
 
-/** Which page is being rendered: decides the breadcrumb and `aria-current`. */
-export type PageKey = "docs" | "changelog";
-
-const CRUMB: Record<PageKey, string> = {
-  docs: "Documentation",
-  changelog: "Changelog",
+const PARTIALS = {
+  head: await shared("head"),
+  sky: await shared("sky"),
+  nav: await shared("nav"),
+  footer: await shared("footer"),
 };
 
-/**
- * Applies the saved theme before first paint. Inline on purpose: loaded from
- * `theme.js` (deferred) it would run after the first paint and flash the
- * other theme.
- */
-const PRE_PAINT = `
-      try {
-        var t = localStorage.getItem("theme");
-        if (t) document.documentElement.dataset.theme = t;
-      } catch (e) {
-        console.warn("theme: saved value unreadable", e);
-      }
-    `;
+/** Which page is being rendered: decides `aria-current` in the bar. */
+export type PageKey = "docs" | "changelog";
 
-async function sha256Base64(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+const HREF: Record<PageKey, string> = { docs: "/docs/", changelog: "/changelog/" };
+
+/** The bar, its link to the current page marked `aria-current`. */
+function navFor(current: PageKey): string {
+  const link = `href="${HREF[current]}"`;
+  if (!PARTIALS.nav.includes(link)) throw new Error(`the bar has no link to ${HREF[current]}`);
+  return PARTIALS.nav.replace(link, `${link} aria-current="page"`);
 }
 
-/**
- * The policy of every generated page. The Changelog renders release bodies,
- * which contributors write; the sanitizer is the first line, this is the
- * second: no inline script but the pre-paint snippet (allowed by its hash,
- * computed from the constant so the two cannot drift), no inline style, and
- * images or video only from this site and GitHub's hosts.
- */
-const CSP = [
-  "default-src 'self'",
-  `script-src 'self' 'sha256-${await sha256Base64(PRE_PAINT)}'`,
-  "style-src 'self' https://fonts.googleapis.com",
-  "font-src https://fonts.gstatic.com",
-  "img-src 'self' data: https://github.com https://*.githubusercontent.com",
-  "media-src 'self' https://github.com https://*.githubusercontent.com",
-  "object-src 'none'; base-uri 'none'; form-action 'none'",
-].join("; ");
+/** The words of a page's hero: an eyebrow, a heading with one word on the plate, a lede. */
+export interface PageHero {
+  eyebrow: string;
+  title: string;
+  plate: string;
+  lede: string;
+}
 
-/** The primary nav of generated pages; the landing's lives in its index.html. */
-const NAV: ReadonlyArray<{ href: string; label: string; page?: PageKey }> = [
-  { href: "/", label: "Home" },
-  { href: "/docs/", label: "Docs", page: "docs" },
-  { href: "/changelog/", label: "Changelog", page: "changelog" },
-  { href: REPO_URL, label: "GitHub" },
-];
+/** The plate: one or two words of a heading, set on a tilted peach label (DESIGN-SYSTEM § 2). */
+export const PLATE =
+  "relative inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_6px_0_#c2773a]";
 
-function navLinks(current: PageKey, appUrl: string): string {
-  const links = NAV.map(({ href, label, page }) =>
-    `<a href="${href}"${page === current ? ' aria-current="page"' : ""}>${label}</a>`
-  );
-  links.push(`<a class="nav-cloud" href="${appUrl}">Cloud →</a>`);
-  return links.join("\n          ");
+/** A page's head: the same sky as the home, a third of a screen tall. */
+function heroHtml(hero: PageHero, crew: string): string {
+  return `<section data-parallax class="relative overflow-x-clip px-5 pb-28 pt-32 text-center md:pb-36 md:pt-40">
+        <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">${crew}</div>
+        <div class="relative z-20 mx-auto flex max-w-2xl flex-col items-center gap-4">
+          <p class="rise font-mono text-xs uppercase tracking-[0.2em] text-indigo-brand">${hero.eyebrow}</p>
+          <h1 class="rise font-display text-4xl font-extrabold leading-[1.05] tracking-tight [--delay:80ms] sm:text-5xl lg:text-6xl">
+            ${hero.title} <span class="${PLATE}">${hero.plate}</span>
+          </h1>
+          <p class="rise max-w-xl text-pretty text-base leading-relaxed text-ink-muted [--delay:160ms] md:text-lg">${hero.lede}</p>
+        </div>
+      </section>`;
 }
 
 export interface PageOptions {
@@ -83,84 +63,49 @@ export interface PageOptions {
   canonical: string;
   /** Path of the page's agent-readable Markdown twin. */
   twin: string;
-  /** Page-specific stylesheets, linked after `styles.css` and `docs.css`. */
-  stylesheets?: string[];
-  /** Inner HTML, already rendered and sanitized by the caller. */
+  hero: PageHero;
+  /** The robots floating around the hero, as markup; none when omitted. */
+  crew?: string;
+  /** Inner HTML of the frame, already rendered and sanitized by the caller. */
   body: string;
+  /** Page-specific module scripts, after the shared one. */
+  scripts?: string[];
   version: string;
   appUrl: string;
 }
 
+/**
+ * The page. Only the partials get their placeholders filled: the body holds release notes, which
+ * are data, and a placeholder written in one must reach the page as written.
+ */
 export function pageHtml(o: PageOptions): string {
+  const values = buildValues(o.version, o.appUrl);
+  const [head, sky, nav, footer] = [PARTIALS.head, PARTIALS.sky, navFor(o.current), PARTIALS.footer]
+    .map((partial) => substitute(partial, values));
+  const scripts = (o.scripts ?? []).map((src) =>
+    `\n    <script type="module" src="${src}"></script>`
+  );
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="bg-space-900">
   <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="${CSP}" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="color-scheme" content="light dark" />
+${head}${scripts.join("")}
 
     <title>${o.title}</title>
     <meta name="description" content="${o.description}" />
     <meta name="specnaut-version" content="${o.version}" />
-
     <link rel="canonical" href="${o.canonical}" />
     <link rel="alternate" type="text/markdown" href="${o.twin}" />
-    <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/docs.css" />${
-    (o.stylesheets ?? []).map((href) => `\n    <link rel="stylesheet" href="${href}" />`).join("")
-  }
-
-    <!-- Apply the saved theme before first paint to avoid a flash. -->
-    <script>${PRE_PAINT}</script>
-    <script src="/theme.js" defer></script>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400&display=swap"
-      rel="stylesheet"
-    />
   </head>
 
-  <body>
-    <header class="band band-header">
-      <div class="wrap site-header">
-        <a href="/" class="brand" aria-label="Specnaut home">
-          <span class="brand-mark" aria-hidden="true"></span>
-          <span class="brand-name">Specnaut</span>
-        </a>
-        <nav class="site-nav" aria-label="Primary">
-          ${navLinks(o.current, o.appUrl)}
-        </nav>
-      </div>
-    </header>
-
+  <body class="bg-space-900 font-sans text-ink antialiased">
+${sky}${nav}
     <main>
-      <section class="band band-docs">
-        <div class="wrap">
-          <div class="doc-col">
-            <p class="doc-header">
-              ← <a href="/">Specnaut home</a> · ${CRUMB[o.current]}
-            </p>
+      ${heroHtml(o.hero, o.crew ?? "")}
+      <div class="glass relative z-20 mx-auto -mt-16 w-[min(100%-1.5rem,72rem)] rounded-3xl p-5 md:-mt-20 md:p-10">
 ${o.body}
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <footer class="band band-footer">
-      <div class="wrap site-footer">
-        <p>
-          Specnaut
-          <a href="${REPO_URL}/releases/tag/v${o.version}">v${o.version}</a>
-          · <a href="/llms.txt">llms.txt</a>
-          · <a href="${REPO_URL}">github.com/${CLI_REPO}</a>
-        </p>
-${THEME_TOGGLE}
       </div>
-    </footer>
-  </body>
+    </main>
+${footer}  </body>
 </html>
 `;
 }

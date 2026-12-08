@@ -1,0 +1,29 @@
+<!-- The bar hides its links on a phone, so the footer carries every page's way out. -->
+<footer
+  class="relative z-20 mx-auto mt-16 flex max-w-6xl flex-col items-center justify-between gap-3 px-5 pb-8 text-xs text-ink-muted md:flex-row"
+>
+  <a
+    href="/"
+    aria-label="specnaut, home"
+    class="flex min-h-[44px] items-center gap-2 font-logo text-[1.45rem] font-semibold leading-none tracking-tight text-ink"
+  >
+    <img src="/assets/logo/specnaut-mark.svg" alt="" width="36" height="36" class="h-9 w-9" />
+    <span>spec<span class="text-indigo-brand">naut</span></span>
+  </a>
+  <ul class="flex flex-wrap items-center justify-center gap-x-4 font-mono">
+    <li>
+      <a
+        href="https://github.com/specnaut/specnaut-cli/releases/tag/v__SPECNAUT_VERSION__"
+        class="inline-flex min-h-[44px] items-center transition hover:text-ink"
+      >v__SPECNAUT_VERSION__</a>
+    </li>
+    <li>MIT</li>
+    <li><a href="/docs/" class="inline-flex min-h-[44px] items-center transition hover:text-ink">docs</a></li>
+    <li><a href="/changelog/" class="inline-flex min-h-[44px] items-center transition hover:text-ink">changelog</a></li>
+    <li><a href="/llms.txt" class="inline-flex min-h-[44px] items-center transition hover:text-ink">llms.txt</a></li>
+    <li>
+      <a href="https://github.com/specnaut/specnaut-cli"
+        class="inline-flex min-h-[44px] items-center transition hover:text-ink">GitHub</a>
+    </li>
+  </ul>
+</footer>

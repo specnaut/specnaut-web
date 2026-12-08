@@ -1,4 +1,4 @@
-// landing.js runs only in a browser, so its tests run it against the real
+// js/copy.js runs only in a browser, so its tests run it against the real
 // assembled landing, parsed by deno-dom, handing it the browser globals it
 // reads (the clipboard, the platform, the timers, the selection, matchMedia) one
 // page load at a time. Time is a fake clock the test advances, so a timer that
@@ -8,10 +8,10 @@ import { assert } from "jsr:@std/assert@^1";
 import { DOMParser, type Element, type HTMLDocument } from "jsr:@b-fuze/deno-dom@^0.1.56";
 import { assembledLanding } from "./_landing.ts";
 
-export const SCRIPT = await Deno.readTextFile(new URL("../docs/site/landing.js", import.meta.url));
+export const SCRIPT = await Deno.readTextFile(new URL("../docs/site/js/copy.js", import.meta.url));
 export const LANDING = await assembledLanding();
 
-/** A fake clock: the timers landing.js asks for, run only when a test says so. */
+/** A fake clock: the timers copy.js asks for, run only when a test says so. */
 function fakeTime() {
   const clock = { now: 0 };
   const timers: { run: () => void; due: number; cancelled: boolean }[] = [];

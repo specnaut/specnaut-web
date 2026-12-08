@@ -1,11 +1,7 @@
-// The landing's own interactions: the copy buttons (both install snippets and
-// the agent prompt) and the lede's harness rotator. Loaded only by
-// docs/site/index.html, deferred, like theme.js.
-
-const ICON_COPY =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="13" x="9" y="9" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-const ICON_CHECK =
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+// The copy buttons: every [data-copy-target] button puts its target's text on the clipboard and
+// says what happened, on the button and in the #copy-status live region. Loaded as a module by
+// the pages that have such a button. It imports and exports nothing, so the tests run it as a
+// plain script against a parsed page (tests/_landing_page.ts).
 
 /**
  * The copy shortcut of the visitor's platform. A failed copy leaves the text
@@ -15,7 +11,7 @@ const ICON_CHECK =
 const COPY_KEYS = /Mac|iPhone|iPad|iPod/.test(navigator.platform ?? "") ? "Cmd+C" : "Ctrl+C";
 
 /** What a copy shows on its button and says in the live region, and for how long. */
-const COPIED = { label: "Copied", icon: ICON_CHECK, status: "Copied to the clipboard.", ms: 1500 };
+const COPIED = { label: "Copied", status: "Copied to the clipboard.", ms: 1500 };
 
 /**
  * A failed copy. Its label names the shortcut only where a keyboard is likely:
@@ -28,7 +24,6 @@ function copyFailed() {
   const keyboard = globalThis.matchMedia("(any-pointer: fine)").matches;
   return {
     label: keyboard ? `Copy failed — press ${COPY_KEYS}` : "Copy failed — text selected",
-    icon: ICON_COPY,
     // A screen reader in browse mode keeps its own selection, so the script's
     // may not be the one copied: the visitor is told they can select it. Keyed
     // on the same pointer as the label, so a phone's screen reader is never
@@ -60,12 +55,6 @@ const copyStatus = document.getElementById("copy-status");
 let statusOwner = null;
 let pendingAnnounce;
 
-// The copy buttons only work with this script, so it draws their icon:
-// ICON_COPY is then the icon's one spelling, not a copy of the markup per button.
-for (const icon of document.querySelectorAll("[data-copy-target] .btn-icon")) {
-  icon.innerHTML = ICON_COPY;
-}
-
 /**
  * Each button's one pending reset. A new outcome cancels it before starting its
  * own: left running, the first click's timer would cut the second one short.
@@ -75,18 +64,15 @@ const pendingReset = new WeakMap();
 /** Shows `outcome` on `btn` and in the live region, then gives the button its own label back. */
 function showOutcome(btn, outcome) {
   const label = btn.querySelector(".btn-label");
-  const icon = btn.querySelector(".btn-icon");
   // Kept from the first click: a second click lands while the label says "Copied".
   if (label) label.dataset.label ??= label.textContent;
   if (label) label.textContent = outcome.label;
-  if (icon) icon.innerHTML = outcome.icon;
   announce(btn, outcome.status);
   clearTimeout(pendingReset.get(btn));
   pendingReset.set(
     btn,
     setTimeout(() => {
       if (label) label.textContent = label.dataset.label;
-      if (icon) icon.innerHTML = ICON_COPY;
       if (statusOwner !== btn || !copyStatus) return;
       statusOwner = null;
       copyStatus.textContent = "";
@@ -139,31 +125,3 @@ document.addEventListener("click", (e) => {
     },
   );
 });
-
-// Lede harness rotator. Cycles through the supported harness display
-// names every 2s with a fade transition. Static fallback for reduced-motion.
-(() => {
-  const rotator = document.querySelector(".harness-rotator");
-  if (!rotator) return;
-  const harnesses = [
-    "Claude Code",
-    "Cursor",
-    "Codex CLI",
-    "GitHub Copilot CLI",
-    "OpenCode",
-    "Antigravity",
-  ];
-  if (globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    rotator.textContent = "your AI coding harness";
-    return;
-  }
-  let i = 0;
-  setInterval(() => {
-    rotator.classList.add("is-fading");
-    setTimeout(() => {
-      i = (i + 1) % harnesses.length;
-      rotator.textContent = harnesses[i];
-      rotator.classList.remove("is-fading");
-    }, 350);
-  }, 2000);
-})();

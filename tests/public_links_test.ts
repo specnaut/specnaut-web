@@ -14,7 +14,7 @@ const ROOT = new URL("../", import.meta.url);
  * Tracked files that carry the site's own links into the organisation: the landing page and the
  * docs. Each must yield a match, so a pattern that misses the site's own spelling fails.
  */
-const MUST_READ = ["docs/site/_landing/hero.html", "docs/site/index.html", "docs/llms.md"];
+const MUST_READ = ["docs/site/_landing/hero.html", "docs/site/_shared/nav.html", "docs/llms.md"];
 
 /** `git ls-files` with `args`, as paths relative to the repository's root. */
 async function gitFiles(...args: string[]): Promise<string[]> {
@@ -45,7 +45,7 @@ Deno.test("every link into the specnaut organisation names a public repository",
 Deno.test("the built-site scan reads every text file under the site, nested ones too", async () => {
   const files = await siteFiles("docs/site");
   assert(files.includes("docs/site/_landing/hero.html"), "a nested file was not listed");
-  assert(files.includes("docs/site/landing.js"), "a script was not listed");
+  assert(files.includes("docs/site/js/copy.js"), "a script was not listed");
   assert(!files.some((path) => path.endsWith(".png")), "an image was listed as text");
 });
 
