@@ -8,7 +8,7 @@ export interface Layout {
   overflow: number;
   /** The computed background of <html> and <body>. */
   grounds: string[];
-  /** Interactive targets under 44 × 44 px, outside rendered Markdown, where links sit in text. */
+  /** Interactive targets under 44 × 44 px; a link inside rendered Markdown sits in running text, and is exempt. */
   smallTargets: string[];
   /** Animations still running: none may under reduced motion. */
   running: string[];
@@ -27,7 +27,7 @@ export function measureLayout(): Layout {
   const name = (el: Element) =>
     `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 40)}"`;
   const targets = [...document.querySelectorAll("a[href], button, summary, input")]
-    .filter((el) => shown(el) && !el.closest("[data-prose]"));
+    .filter((el) => shown(el) && !(el.tagName === "A" && el.closest("[data-prose]")));
   const smallTargets = targets.filter((el) => {
     const r = el.getBoundingClientRect();
     return r.height < 44 || r.width < 44;
