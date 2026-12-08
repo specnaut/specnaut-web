@@ -6,11 +6,11 @@
 // as a silent empty box rather than broken-image text. Nothing anywhere
 // reported it.
 //
-// Usage: deno run --allow-read scripts/check-assets.ts [dir]   (default docs/site)
+// Usage: deno run --allow-read scripts/check-assets.ts [dir]   (default docs-dist, the built site)
 
 // Run from the repo root, like `docs:build`. No @std/path so this stays
 // dependency-free — it must be runnable in CI before anything is installed.
-const SITE = Deno.args[0] ?? "docs/site";
+const SITE = Deno.args[0] ?? "docs-dist";
 
 const join = (...parts: string[]) => parts.join("/");
 

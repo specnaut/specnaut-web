@@ -1,0 +1,97 @@
+// The browser checks' harness: the built site served from docs-dist/, and a
+// Chromium driven by playwright-core. It never downloads a browser: it runs
+// the one CHROME_PATH names (CI points it at the runner's Chrome), else the
+// newest headless shell already in Playwright's cache.
+
+import { type Browser, type BrowserContext, chromium } from "playwright-core";
+import { serveDir } from "@std/http/file-server";
+
+/** The widths the site is checked at: a phone, then each breakpoint tier's first width. */
+export const WIDTHS = [375, 640, 768, 1024, 1280] as const;
+export const PAGES = ["/", "/docs/", "/changelog/"] as const;
+export const SCHEMES = ["light", "dark"] as const;
+
+const OUT = "docs-dist";
+
+/** Playwright's browser caches, macOS then Linux. */
+const CACHES = ["Library/Caches/ms-playwright", ".cache/ms-playwright"];
+
+async function cachedShell(home: string): Promise<string | undefined> {
+  for (const cache of CACHES) {
+    const dirs: string[] = [];
+    try {
+      for await (const e of Deno.readDir(`${home}/${cache}`)) {
+        if (e.name.startsWith("chromium_headless_shell-")) dirs.push(e.name);
+      }
+    } catch (err) {
+      if (err instanceof Deno.errors.NotFound) continue;
+      throw err;
+    }
+    const newest = dirs.sort((a, b) => Number(b.split("-")[1]) - Number(a.split("-")[1]))[0];
+    if (!newest) continue;
+    for await (const e of Deno.readDir(`${home}/${cache}/${newest}`)) {
+      if (e.isDirectory && e.name.startsWith("chrome-headless-shell-")) {
+        return `${home}/${cache}/${newest}/${e.name}/chrome-headless-shell`;
+      }
+    }
+  }
+}
+
+/** The browser to drive; throws, naming CHROME_PATH, when there is none. */
+export async function chromePath(): Promise<string> {
+  const named = Deno.env.get("CHROME_PATH");
+  if (named) return named;
+  const found = await cachedShell(Deno.env.get("HOME") ?? "");
+  if (found) return found;
+  throw new Error("no browser: set CHROME_PATH (this harness never downloads one)");
+}
+
+/** The built site on a local port. Throws when nothing was built. */
+export async function serveSite(): Promise<{ origin: string; close: () => Promise<void> }> {
+  try {
+    await Deno.stat(`${OUT}/site.css`);
+  } catch (err) {
+    throw new Error(`${OUT}/site.css is missing: run \`deno task docs:build\` first`, {
+      cause: err,
+    });
+  }
+  const server = Deno.serve(
+    { port: 0, hostname: "127.0.0.1", onListen: () => {} },
+    (req) => serveDir(req, { fsRoot: OUT, quiet: true }),
+  );
+  return { origin: `http://127.0.0.1:${server.addr.port}`, close: () => server.shutdown() };
+}
+
+export async function launch(): Promise<Browser> {
+  return await chromium.launch({ executablePath: await chromePath(), headless: true });
+}
+
+export interface Setting {
+  width: number;
+  scheme: "light" | "dark";
+  reduced?: boolean;
+}
+
+/**
+ * A context at `setting`, recording every Content-Security-Policy violation and failed request:
+ * a page that needs an inline style or a missing file fails its checks rather than degrading.
+ */
+export async function context(browser: Browser, s: Setting) {
+  const ctx: BrowserContext = await browser.newContext({
+    viewport: { width: s.width, height: 860 },
+    colorScheme: s.scheme,
+    reducedMotion: s.reduced ? "reduce" : "no-preference",
+  });
+  const problems: string[] = [];
+  ctx.on("console", (msg) => {
+    if (msg.type() === "error") problems.push(`console: ${msg.text()}`);
+  });
+  const local = (url: string) => new URL(url).hostname === "127.0.0.1";
+  ctx.on("requestfailed", (req) => {
+    if (local(req.url())) problems.push(`failed: ${req.url()}`);
+  });
+  ctx.on("response", (res) => {
+    if (local(res.url()) && res.status() >= 400) problems.push(`${res.status()}: ${res.url()}`);
+  });
+  return { ctx, problems };
+}

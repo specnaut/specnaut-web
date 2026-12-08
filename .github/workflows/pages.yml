@@ -54,13 +54,6 @@ jobs:
       - name: Check formatting
         run: deno task fmt:check
 
-      # Fails the deploy on a reference to an asset that does not exist. The
-      # site shipped a 404 in its agent roster for months: a rebrand renamed
-      # the reference and not the file, and because the sprites carry alt=""
-      # it rendered as a silent empty box.
-      - name: Check asset references
-        run: deno task docs:check
-
       - name: Test
         run: deno task test
 
@@ -80,6 +73,24 @@ jobs:
       # publish, and the last deploy stays online.
       - name: Check public links in the built site
         run: deno task docs:links
+
+      # Fails the deploy on a reference to an asset that does not exist. The
+      # site shipped a 404 in its agent roster for months: a rebrand renamed
+      # the reference and not the file, and because the sprites carry alt=""
+      # it rendered as a silent empty box. Run over the built site, since the
+      # stylesheet and the generated pages exist only there.
+      - name: Check asset references
+        run: deno task docs:check
+
+      # The built site in Chromium: no sideways scroll at any width tier, the
+      # dark ground under either colour-scheme preference, 44px targets on a
+      # phone, robots clear of the copy, nothing animating under reduced
+      # motion, axe's contrast rule, and no CSP violation. The runner's own
+      # Chrome is driven: the harness never downloads a browser.
+      - name: Browser checks
+        run: deno task test:browser
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
 
       # No actions/configure-pages step: it reads the Pages site through the
       # API, which needs a Pages permission this job does not hold, and nothing
