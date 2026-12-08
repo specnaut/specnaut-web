@@ -13,7 +13,7 @@ const BODY = [
   "text-[15px] leading-relaxed text-ink/85 [overflow-wrap:anywhere] md:text-[16px] md:leading-[1.75]",
   "[&_p]:mt-4 [&_ul]:mt-3 [&_ol]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5",
   "[&_li]:mt-1.5 [&_li]:marker:text-ink-muted [&_strong]:font-semibold [&_strong]:text-ink",
-  "[&_a]:text-indigo-brand [&_a]:underline [&_a]:decoration-indigo-brand/40 [&_a]:underline-offset-2",
+  "[&_a]:text-indigo-soft [&_a]:underline [&_a]:decoration-indigo-brand/40 [&_a]:underline-offset-2",
   "[&_a:hover]:decoration-indigo-brand [&_hr]:my-8 [&_hr]:border-white/10",
   "[&_code]:rounded [&_code]:bg-white/10 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono",
   "[&_code]:text-[0.85em] [&_code]:text-ink",

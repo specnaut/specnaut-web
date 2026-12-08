@@ -94,4 +94,7 @@ motion off no timer or frame loop that drives an animation runs.
 9. **The bar carries a "Pause motion" switch** the mockups do not draw (rule 6): the board, the sky
    and the drift otherwise run for as long as the page is open.
 10. **The fonts are self-hosted** (rule 8); the mockups load them from Google Fonts.
-11. **`design/mockups/login.html` is not built here**: sign-in is served by the hosted app.
+11. **Indigo text on glass is `indigo-soft`** (rule 3). Glass rides over the fixed sky, so its text
+    passes the glow's brightest stop, where the mockups' `indigo-brand` falls to 3.95:1; the glass
+    bands' eyebrows and the links in rendered Markdown take `indigo-soft` (4.89:1 there).
+12. **`design/mockups/login.html` is not built here**: sign-in is served by the hosted app.

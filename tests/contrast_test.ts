@@ -26,6 +26,7 @@ function parse(name: string): { color: Rgb; alpha: number } {
 /** A surface painted over the page ground. */
 const ground = rgb(TOKENS["space-900"]);
 const glass = over(WHITE, ground, 0.085);
+const sky = over(rgb(TOKENS["indigo-deep"]), ground, 0.24);
 
 /**
  * The surfaces text sits on. `glass` is a band's frosted sheet at its strongest stop (the gloss
@@ -38,7 +39,9 @@ const SURFACES: Record<string, Rgb> = {
   "space-950": rgb(TOKENS["space-950"]),
   glass,
   "card on glass": over(rgb(TOKENS["space-800"]), glass, 0.7),
-  sky: over(rgb(TOKENS["indigo-deep"]), ground, 0.24),
+  sky,
+  // The docs and changelog frames ride up over their hero, onto the glow's brightest stop.
+  "glass over the sky glow": over(WHITE, sky, 0.085),
 };
 
 const luminance = (c: Rgb) => {
@@ -56,11 +59,13 @@ export function contrast(text: string, surface: Rgb): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-const BODY = ["ink", "ink/90", "ink/85", "ink/80", "ink-muted", "indigo-brand", "peach"];
+const BODY = ["ink", "ink/90", "ink/85", "ink/80", "ink-muted", "indigo-soft", "peach"];
 
 /** Each text colour the pages set, with every surface it is set on. */
 const PAIRS: [string, string[]][] = [
   ...BODY.map((text): [string, string[]] => [text, Object.keys(SURFACES)]),
+  // The brand indigo is set on the ground and the sky only; on glass, text takes indigo-soft.
+  ["indigo-brand", ["space-900", "space-800", "space-950", "sky"]],
   ["ink-muted/80", ["space-900"]],
   ["ink/60", ["space-800"]],
   ["space-900", ["peach", "indigo-brand"]],
@@ -81,4 +86,21 @@ Deno.test("every text colour holds 4.5:1 on every surface it sits on", () => {
 Deno.test("the check fails a pair under 4.5:1: ink-muted at 70% on the ground", () => {
   const ratio = contrast("ink-muted/70", ground);
   assert(ratio < 4.5, `expected a failing ratio, got ${ratio.toFixed(2)}`);
+});
+
+// Glass rides over the fixed sky, so its text passes the glow's brightest stop, where the brand
+// indigo falls to 3.95:1: the glass bands, the pages' frames and rendered Markdown take the soft one.
+Deno.test("no text on glass is set in the brand indigo", async () => {
+  const sources = [
+    "docs/site/_landing/crew.html",
+    "docs/site/_landing/why.html",
+    "docs/site/_landing/closing.html",
+    "scripts/prose.ts",
+    "scripts/changelog_page.ts",
+    "scripts/docs_page.ts",
+  ];
+  for (const path of sources) {
+    const text = await Deno.readTextFile(path);
+    assert(!/(^|[\s":])text-indigo-brand\b/.test(text), `${path} sets brand-indigo text on glass`);
+  }
 });

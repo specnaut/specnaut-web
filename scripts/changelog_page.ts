@@ -98,7 +98,7 @@ function headerHtml(r: Release, kind: Kind, latest: boolean): string {
   return `<header class="flex flex-wrap items-center gap-x-3 gap-y-2 pr-20 md:pr-24">
 <h2 class="font-mono text-lg font-medium text-ink"><a href="${
     releaseUrl(r.tag)
-  }" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center transition hover:text-indigo-brand md:min-h-0">${r.tag}</a></h2>
+  }" rel="noopener noreferrer" class="inline-flex min-h-[44px] items-center transition hover:text-indigo-soft md:min-h-0">${r.tag}</a></h2>
 ${chips}<span class="text-sm text-ink-muted"><time datetime="${date}">${date}</time></span>
 </header>`;
 }

@@ -12,7 +12,7 @@ tailwind.config = {
       colors: {
         space: { 950: "#08080b", 900: "#0c0c10", 800: "#13131a", 700: "#1c1c27", 500: "#3a3a52" },
         ink: { DEFAULT: "#f0f1fa", muted: "#9b9fc0" },
-        indigo: { brand: "#818cf8", deep: "#5b6af0" },
+        indigo: { brand: "#818cf8", deep: "#5b6af0", soft: "#97a0fa" },
         peach: "#fdba74",
         teal: { brand: "#368f8b" },
         cyan: { eye: "#7df9ff" },
