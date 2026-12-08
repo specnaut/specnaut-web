@@ -29,7 +29,8 @@ const BODY = [
   "[&_th]:font-medium [&_th]:uppercase [&_th]:tracking-widest [&_th]:text-ink-muted",
   "[&_td]:border-t [&_td]:border-white/10 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top",
   "[&_img]:inline-block [&_img]:max-w-full [&_details]:mt-4 [&_summary]:cursor-pointer",
-  "[&_summary]:font-semibold [&_summary]:text-ink",
+  "[&_summary]:font-semibold [&_summary]:text-ink [&_summary]:min-h-11",
+  "[&_summary]:py-2.5 [&_summary]:leading-6",
 ].join(" ");
 
 /**
