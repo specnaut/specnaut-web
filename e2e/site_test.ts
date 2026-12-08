@@ -54,6 +54,7 @@ function assertLayout(path: string, layout: Layout, s: Setting, problems: string
   assert(layout.overflow <= 0, `scrolls sideways by ${layout.overflow}px`);
   assertEquals(layout.grounds, [SPACE_900, SPACE_900], "the ground is not space-900");
   if (s.width === 375) assertEquals(layout.smallTargets, [], "a target under 44px at 375");
+  assert(layout.keepClear > 0, "no copy is marked data-keep-clear: the overlap check is vacuous");
   assertEquals(layout.overlaps, [], "a robot covers the copy");
   const tier = (WIDTHS as readonly number[]).indexOf(s.width);
   assertEquals(layout.bots, BOTS[path][tier], `robots out at ${s.width}px`);

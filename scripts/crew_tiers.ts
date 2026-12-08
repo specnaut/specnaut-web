@@ -103,7 +103,7 @@ export const DOCS_TIERS: Tier[] = [
     show: "hidden md:block xl:hidden",
     spots: [
       bot("docs", 88, 32, 124, 0.7, true),
-      bot("guide", 10, 60, 108, 0.6),
+      bot("guide", 6, 60, 108, 0.6),
       bot("explorer", 93, 80, 64, 0.3, true),
     ],
   },

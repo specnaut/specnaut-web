@@ -15,6 +15,8 @@ export interface Layout {
   /** Hero robots on screen, and each one that overlaps the copy it must stay clear of. */
   bots: number;
   overlaps: string[];
+  /** The copy on screen the robots must stay clear of: none would make `overlaps` vacuous. */
+  keepClear: number;
 }
 
 export function measureLayout(): Layout {
@@ -73,5 +75,6 @@ export function measureLayout(): Layout {
       .map((a) => (a as CSSAnimation).animationName ?? a.constructor.name),
     bots: bots.length,
     overlaps,
+    keepClear: clear.length,
   };
 }

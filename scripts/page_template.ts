@@ -41,16 +41,19 @@ export interface PageHero {
 export const PLATE =
   "relative inline-block -rotate-2 rounded-xl bg-peach px-3 pb-1 text-space-900 shadow-[0_6px_0_#c2773a]";
 
-/** A page's head: the same sky as the home, a third of a screen tall. */
+/**
+ * A page's head: the same sky as the home, a third of a screen tall. Its words are marked
+ * `data-keep-clear`: the browser checks hold every robot clear of them.
+ */
 function heroHtml(hero: PageHero, crew: string): string {
   return `<section data-parallax class="relative overflow-x-clip px-5 pb-28 pt-32 text-center md:pb-36 md:pt-40">
         <div aria-hidden="true" class="pointer-events-none absolute inset-0 z-10">${crew}</div>
         <div class="relative z-20 mx-auto flex max-w-2xl flex-col items-center gap-4">
-          <p class="rise font-mono text-xs uppercase tracking-[0.2em] text-indigo-brand">${hero.eyebrow}</p>
-          <h1 class="rise font-display text-4xl font-extrabold leading-[1.05] tracking-tight [--delay:80ms] sm:text-5xl lg:text-6xl">
+          <p data-keep-clear class="rise font-mono text-xs uppercase tracking-[0.2em] text-indigo-brand">${hero.eyebrow}</p>
+          <h1 data-keep-clear class="rise font-display text-4xl font-extrabold leading-[1.05] tracking-tight [--delay:80ms] sm:text-5xl lg:text-6xl">
             ${hero.title} <span class="${PLATE}">${hero.plate}</span>
           </h1>
-          <p class="rise max-w-xl text-pretty text-base leading-relaxed text-ink-muted [--delay:160ms] md:text-lg">${hero.lede}</p>
+          <p data-keep-clear class="rise max-w-xl text-pretty text-base leading-relaxed text-ink-muted [--delay:160ms] md:text-lg">${hero.lede}</p>
         </div>
       </section>`;
 }

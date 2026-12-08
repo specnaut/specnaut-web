@@ -75,3 +75,14 @@ Deno.test("the CSP allows no inline script or style, and the page carries none",
   assert(!/\sstyle="/.test(html), "an inline style attribute");
   assert(html.indexOf("Content-Security-Policy") < html.indexOf("<script"), "CSP after a script");
 });
+
+// The browser checks hold every robot clear of the copy marked data-keep-clear; a hero with
+// none marked would pass them whatever the robots covered.
+Deno.test("the hero's eyebrow, heading and lede are the copy the robots keep clear of", () => {
+  const hero = page().match(/<section data-parallax[\s\S]*?<\/section>/)?.[0] ?? "";
+  assertEquals([...hero.matchAll(/<(p|h1)\b[^>]*\bdata-keep-clear\b/g)].map((m) => m[1]), [
+    "p",
+    "h1",
+    "p",
+  ]);
+});
