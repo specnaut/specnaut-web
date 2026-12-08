@@ -5,8 +5,8 @@
  *
  * What Tailwind scans is the source tree, never the build output. A built page carries release
  * notes fetched at build time; were they scanned, a class written in a release body would become
- * live CSS on the public site. Sanitized bodies carry no class, and this keeps them from mattering
- * if one ever did. The content is read from disk, plus the fragments the build renders from typed
+ * live CSS on the public site. Sanitized bodies carry only gfm's allowlisted classes (`anchor`,
+ * `markdown-alert-*`, code tokens), and this keeps any class in them from compiling. The content is read from disk, plus the fragments the build renders from typed
  * data (the robot crew), so the compile needs no network.
  *
  * Usage: deno task docs:css

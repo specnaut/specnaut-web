@@ -138,7 +138,8 @@ ${scopeBody(notes, slug)}
 
 /** The versions: a strip above the timeline on a phone, a sticky list beside it from `lg`. */
 function versionsHtml(releases: Release[], kinds: Kind[]): string {
-  const items = releases.map((r, i) => {
+  const items = releases.map((release, i) => {
+    const r = checked(release); // its tag is interpolated as is
     const dot = i === 0 ? "bg-peach" : kinds[i] === "patch" ? "bg-white/30" : "bg-indigo-brand";
     return `<li class="shrink-0 snap-start"><a href="#${
       slugOf(r.tag)

@@ -3,7 +3,7 @@
 // read the CSS that comes out.
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { compileCss, CONTENT_ROOTS } from "../scripts/tailwind.ts";
+import { compileCss, CONTENT_ROOTS, sourceContent } from "../scripts/tailwind.ts";
 import { changelogHtml } from "../scripts/changelog_page.ts";
 
 const html = (raw: string) => [{ raw, extension: "html" }];
@@ -40,4 +40,16 @@ Deno.test("a class written in a release body never reaches the page", () => {
     body,
   }]);
   assert(!page.includes("evil.example"), "the body's class reached the page");
+});
+
+// gfm's sanitizer keeps a short allowlist of classes in a body: a link's `anchor`, an alert's
+// `markdown-alert-*`. A compiled selector reaching one by class alone would style a release
+// body's markup: the permalink rule is scoped to a heading's own child, and nothing targets an
+// alert.
+Deno.test("no compiled selector reaches a body's allowlisted class on its own", async () => {
+  const css = await compileCss(await sourceContent());
+  const bare = (name: string) => new RegExp(`(^|[\\s+~,(])\\.${name}\\b`, "m");
+  const selectors = [...css.matchAll(/([^{}]+)\{/g)].map((m) => m[1].trim());
+  const loose = selectors.filter((s) => bare("anchor").test(s) || bare("markdown-alert").test(s));
+  assertEquals(loose, []);
 });

@@ -1,8 +1,9 @@
 /**
  * How rendered Markdown looks: the docs and every release body. Their HTML comes out of the GFM
- * sanitizer, and no class is ever added to it: a class in sanitized text is one Tailwind could be
- * made to compile. The look is given instead by the trusted wrapper the build puts around the
- * HTML, through descendant variants (`[&_h2]:…`), all spelled here, where Tailwind reads them.
+ * sanitizer, which keeps only its own short allowlist of classes (a heading link's `anchor`, an
+ * alert's `markdown-alert-*`, code tokens); the build adds none. The look is given by the trusted
+ * wrapper the build puts around the HTML, through descendant variants (`[&_h2]:…`), all spelled
+ * here, where Tailwind reads them; none reaches an allowlisted class on its own.
  *
  * `data-prose` marks the wrapper: the browser checks hold its links, inline in running text, to
  * no touch size (WCAG 2.5.8 exempts them).
@@ -31,11 +32,16 @@ const BODY = [
   "[&_summary]:font-semibold [&_summary]:text-ink",
 ].join(" ");
 
-/** A heading's permalink: a `#` beside it, shown on hover or focus. */
+/**
+ * A heading's permalink: a `#` beside it, shown on hover or focus. Scoped to a heading's own
+ * child: gfm lets a body's link carry `anchor` too, and a rule reaching `.anchor` anywhere would
+ * hide that link.
+ */
 const ANCHORS = [
-  "[&_.anchor]:absolute [&_.anchor]:-ml-6 [&_.anchor]:pr-2 [&_.anchor]:opacity-0",
-  "[&_.anchor:focus]:opacity-100 [&_h2:hover_.anchor]:opacity-100 [&_h3:hover_.anchor]:opacity-100",
-  "[&_.octicon]:inline [&_.octicon]:fill-indigo-brand [&_.anchor]:no-underline",
+  "[&_:is(h2,h3)>.anchor]:absolute [&_:is(h2,h3)>.anchor]:-ml-6 [&_:is(h2,h3)>.anchor]:pr-2",
+  "[&_:is(h2,h3)>.anchor]:opacity-0 [&_:is(h2,h3)>.anchor:focus]:opacity-100",
+  "[&_:is(h2,h3):hover>.anchor]:opacity-100 [&_:is(h2,h3)>.anchor]:no-underline",
+  "[&_:is(h2,h3)>.anchor>.octicon]:inline [&_:is(h2,h3)>.anchor>.octicon]:fill-indigo-brand",
 ].join(" ");
 
 /** The docs page's headings: display face for its sections, plainer below. */
