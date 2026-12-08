@@ -2,8 +2,8 @@
 // The built site in a real browser, at every width tier, with the visitor's
 // system preferring light and dark (the site is dark only, so both must render
 // the dark site), and once more with reduced motion. Run after docs:build:
-// `deno task test:browser`. SCREENSHOT_DIR, when set, keeps a full-page
-// screenshot of every page at 375, 768 and 1280 px.
+// `deno task test:browser`. SCREENSHOT_DIR, when set, keeps a screenshot of
+// every page at 375, 768 and 1280 px, from the top down to SHOT_DEPTH.
 
 import { assert, assertEquals } from "@std/assert";
 import type { Browser, Page } from "playwright-core";
@@ -21,6 +21,8 @@ const BOTS: Record<string, number[]> = {
 };
 const SHOTS = Deno.env.get("SCREENSHOT_DIR");
 const SHOT_WIDTHS = new Set([375, 768, 1280]);
+/** How far down a screenshot reaches: the whole changelog, captured at once, outlasts the timeout. */
+const SHOT_DEPTH = 6000;
 
 /** Loads `path` at `setting`; the page's layout once its fonts are in, and every problem met. */
 async function visit(browser: Browser, origin: string, path: string, setting: Setting) {
@@ -37,7 +39,13 @@ async function shoot(page: Page, path: string, s: Setting): Promise<void> {
   if (!SHOTS || !SHOT_WIDTHS.has(s.width) || s.reduced) return;
   const slug = path === "/" ? "home" : path.replaceAll("/", "");
   await page.waitForTimeout(1500); // the robots' arrival and the copy's rise
-  await page.screenshot({ path: `${SHOTS}/${slug}-${s.width}-${s.scheme}.png`, fullPage: true });
+  const height = Math.min(SHOT_DEPTH, await page.evaluate(() => document.body.scrollHeight));
+  const clip = { x: 0, y: 0, width: s.width, height };
+  await page.screenshot({
+    path: `${SHOTS}/${slug}-${s.width}-${s.scheme}.png`,
+    fullPage: true,
+    clip,
+  });
 }
 
 /** What holds at every width, in either preference. */
