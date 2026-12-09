@@ -8,6 +8,8 @@
  * placeholder to it, and every source goes through the same map.
  */
 
+import { preloadLinks } from "./fonts.ts";
+
 /**
  * The release the site is built for. The OpenCode install line pins the
  * plugin to a release tag (cli#667) and SKILL.md is stamped with it; a tag
@@ -95,6 +97,8 @@ export function buildValues(version: string, appUrl: string): Record<string, str
     __SPECNAUT_INSTALL_PINNED__: pinned,
     __SPECNAUT_INSTALL_PREFIX__: prefix,
     __SPECNAUT_AGENT_PROMPT__: AGENT_PROMPT,
+    // Every page's head preloads the faces the first screen sets: one list, in fonts.ts.
+    __SPECNAUT_FONT_PRELOADS__: preloadLinks(),
   };
 }
 

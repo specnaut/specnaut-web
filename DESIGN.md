@@ -36,6 +36,13 @@ deviates from the mockups, with the reason.
   Fontsource packages pinned in `deno.json`, Latin subsets in woff2. Their `@font-face` rules head
   `/site.css` and the files are served from `/fonts/`; each family's OFL licence is in
   [`LICENSES/`](LICENSES/).
+- **The first screen paints in its own faces.** The faces a first screen sets (`FIRST_PAINT` in
+  `scripts/fonts.ts`) are preloaded by the shared head and `font-display: block`: their text appears
+  once they are in, never in a fallback first. Every other face swaps, so text below the fold never
+  waits. Each family is followed in the theme by `<family> fallback`, a local Arial or Courier New
+  face the build shapes on the family's own files (`scripts/font_metrics.ts`): sized to its width,
+  given its line box, so a face arriving late moves no block up or down. The host's ten-minute cache
+  needs no change: a returning visitor's fonts revalidate beside the stylesheet.
 - **Tailwind reads the source tree, never the built pages** (`docs/site/`, `scripts/`, and the
   fragments the build renders from data). A built page holds release notes fetched at build time;
   scanned, a class written in one would become live CSS.
@@ -56,6 +63,7 @@ deviates from the mockups, with the reason.
 | 7. No stylesheet beside the theme     | `tests/styling_contract_test.ts`: no CSS file under `docs/site/`                                         |
 | 7. No inline style                    | the same test (sources and built pages), and every page's CSP (`style-src 'self'`)                       |
 | 8. Nothing from a third party         | the same test (the CSP's `style-src` and `font-src`), `tests/fonts_test.ts`, and the browser checks' log |
+| The first screen in its own faces     | `tests/fonts_test.ts`, `tests/font_metrics_test.ts`, and `e2e/fonts_test.ts` at every width tier         |
 
 ## Behaviour without a stylesheet's help
 

@@ -18,10 +18,18 @@ tailwind.config = {
         cyan: { eye: "#7df9ff" },
       },
       fontFamily: {
-        logo: ['"Fredoka"', '"DM Sans"', "system-ui", "sans-serif"],
-        display: ['"Bricolage Grotesque"', "DM Sans", "system-ui", "sans-serif"],
-        sans: ['"DM Sans"', "system-ui", "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+        // Each family is followed by its fallback face, shaped like it so no line moves when
+        // the family arrives (the build writes it, scripts/fonts.ts; the mockups have none).
+        logo: ['"Fredoka"', '"Fredoka fallback"', '"DM Sans"', "system-ui", "sans-serif"],
+        display: [
+          '"Bricolage Grotesque"',
+          '"Bricolage Grotesque fallback"',
+          '"DM Sans"',
+          "system-ui",
+          "sans-serif",
+        ],
+        sans: ['"DM Sans"', '"DM Sans fallback"', "system-ui", "sans-serif"],
+        mono: ['"JetBrains Mono"', '"JetBrains Mono fallback"', "ui-monospace", "monospace"],
       },
       keyframes: {
         // One float loop; each bot sets its own duration, delay, travel and tilt.
