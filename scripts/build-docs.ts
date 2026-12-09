@@ -21,13 +21,8 @@
  */
 import { render } from "@deno/gfm";
 import { CHANGELOG_HERO, changelogHtml } from "./changelog_page.ts";
-import {
-  changelogMarkdown,
-  recentReleasesHtml,
-  recentReleasesMarkdown,
-  type Release,
-  TWIN_PATH,
-} from "./changelog.ts";
+import { recentReleasesHtml, type Release, TWIN_PATH } from "./changelog.ts";
+import { changelogMarkdown, recentReleasesMarkdown } from "./changelog_twin.ts";
 import {
   buildValues,
   CUSTOM_DOMAIN,

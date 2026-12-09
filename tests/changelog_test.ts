@@ -4,12 +4,8 @@
 
 import { assert, assertEquals, assertStringIncludes, assertThrows } from "jsr:@std/assert@^1";
 import { changelogHtml } from "../scripts/changelog_page.ts";
-import {
-  changelogMarkdown,
-  extractOneLiner,
-  recentReleasesMarkdown,
-  type Release,
-} from "../scripts/changelog.ts";
+import { extractOneLiner, type Release } from "../scripts/changelog.ts";
+import { changelogMarkdown, recentReleasesMarkdown } from "../scripts/changelog_twin.ts";
 import { HOSTILE } from "./_fixtures.ts";
 
 const release = (tag: string, body: string, extra: Partial<Release> = {}): Release => ({
