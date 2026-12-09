@@ -2,7 +2,6 @@
 // The metrics are read from the woff2 files the site serves.
 
 import { assert, assertAlmostEquals, assertEquals, assertStringIncludes } from "@std/assert";
-import { createRequire } from "node:module";
 import {
   fallbackFace,
   readMetrics,
@@ -10,11 +9,10 @@ import {
   REFERENCES,
   weightedWidth,
 } from "../scripts/font_metrics.ts";
+import { packageDir } from "../scripts/fonts.ts";
 
-const packageFile = (pkg: string, file: string) => {
-  const manifest = createRequire(import.meta.url).resolve(`${pkg}/package.json`);
-  return Deno.readFile(`${manifest.slice(0, manifest.lastIndexOf("/"))}/files/${file}`);
-};
+const packageFile = (pkg: string, file: string) =>
+  Deno.readFile(`${packageDir(pkg)}/files/${file}`);
 
 Deno.test("a font whose every glyph has one advance averages to that advance", () => {
   assertAlmostEquals(weightedWidth(() => 0.6), 0.6, 1e-9);

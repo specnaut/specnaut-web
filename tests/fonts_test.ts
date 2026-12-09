@@ -1,7 +1,7 @@
 // The site serves its own fonts: no visitor's browser asks a third party for them, and the
 // browser checks render the same type on every run. These tests read the pinned packages.
 
-import { assert, assertEquals, assertMatch, assertStringIncludes } from "@std/assert";
+import { assert, assertEquals, assertMatch, assertStringIncludes, assertThrows } from "@std/assert";
 import { facesFrom, FIRST_PAINT, fontFaces, FONTS, preloadLinks } from "../scripts/fonts.ts";
 import { compileCss } from "../scripts/tailwind.ts";
 import { loadTheme } from "../scripts/theme.ts";
@@ -136,4 +136,15 @@ Deno.test("every family falls back to a face shaped like it, named in the theme 
     }
   }
   assert(stacks.every((names) => names[1].endsWith(' fallback"')), "a stack has no fallback");
+});
+
+// A face with no font-display line would keep the browser's default: it could neither block nor
+// swap as this module decides, and nothing would say so.
+Deno.test("a face with no font-display line is refused", () => {
+  const sheet = SHEET.replaceAll("  font-display: swap;\n", "");
+  assertThrows(
+    () => facesFrom(sheet, "X", "/pkg", ["x-latin-500-normal.woff2"]),
+    Error,
+    "font-display",
+  );
 });

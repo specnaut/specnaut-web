@@ -69,8 +69,11 @@ export const FONTS: Font[] = [
 /**
  * The faces the first screen of a page sharing the head sets, at any width: the bar's wordmark
  * and its links, a hero's headline, eyebrow, lede, prompt and chips. Each is the Latin file
- * alone, the only one that text needs. A face only text below the fold sets is not here: it
- * would compete with these for the first screen's bandwidth, and wait on nothing visible.
+ * alone, the only one that text needs. Every page sharing the head preloads all seven, whether
+ * or not its own first screen sets each one: the head is one partial for every page, and each
+ * face is set above the fold on at least one of them. A face only text below the fold sets is
+ * not here: it would compete with these for the first screen's bandwidth, and wait on nothing
+ * visible.
  * `e2e/fonts_test.ts` holds this list to what the first screens set, in both directions.
  */
 export const FIRST_PAINT = [
@@ -117,6 +120,9 @@ export function facesFrom(
       const [, file, format] = face.match(/url\(\.\/files\/([^)]+\.woff2)\) format\('([^']+)'\)/) ??
         [];
       if (!file || !SUBSET.test(file)) return [];
+      // Without its own line, a face keeps the browser's default display, which is neither the
+      // block nor the swap this module decides.
+      if (!/font-display: \w+;/.test(face)) throw new Error(`${file}: no font-display line`);
       files.push({ name: file, path: `${pkgDir}/files/${file}` });
       return [
         face.replace(/font-family: '[^']+';/, `font-family: '${family}';`)
@@ -130,9 +136,9 @@ export function facesFrom(
   return { css: faces.join("\n"), files };
 }
 
-/** Where `font`'s pinned package is unpacked. */
-function packageDir(font: Font): string {
-  const manifest = createRequire(import.meta.url).resolve(`${font.pkg}/package.json`);
+/** Where the pinned package `pkg` (`@fontsource/dm-sans`) is unpacked. */
+export function packageDir(pkg: string): string {
+  const manifest = createRequire(import.meta.url).resolve(`${pkg}/package.json`);
   return manifest.slice(0, manifest.lastIndexOf("/"));
 }
 
@@ -155,7 +161,7 @@ function fallbacksOf(font: Font, files: FontFile[]): Promise<string[]> {
 /** Every face the site serves, and each family's fallback, read from the pinned packages. */
 export async function fontFaces(): Promise<{ css: string; files: FontFile[] }> {
   const families = await Promise.all(FONTS.map(async (font) => {
-    const pkgDir = packageDir(font);
+    const pkgDir = packageDir(font.pkg);
     const parts = await Promise.all(
       font.sheets.map(async (sheet) =>
         facesFrom(await Deno.readTextFile(`${pkgDir}/${sheet}`), font.family, pkgDir)

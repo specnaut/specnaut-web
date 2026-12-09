@@ -64,15 +64,37 @@ function firstScreenFaces(): Record<string, Face> {
   return faces;
 }
 
-/** The blocks the first screen holds whole: where each starts, and how tall it is. */
-function firstScreenBoxes(): string[] {
+/** One block the first screen holds whole: where it starts, and how tall it is, in px. */
+interface Block {
+  name: string;
+  y: number;
+  height: number;
+}
+
+/** The blocks the first screen holds whole. */
+function firstScreenBoxes(): Block[] {
   return [...document.querySelectorAll("header a, main h1, main p, main a, main button, main li")]
     .map((el) => [el, el.getBoundingClientRect()] as const)
     .filter(([, r]) => r.height > 0 && r.bottom <= innerHeight)
-    .map(([el, r]) =>
-      `${el.tagName} "${el.textContent?.trim().slice(0, 24)}" y${Math.round(r.y)} h${
-        Math.round(r.height)
-      }`
+    .map(([el, r]) => ({
+      name: `${el.tagName} "${el.textContent?.trim().slice(0, 24)}"`,
+      y: r.y,
+      height: r.height,
+    }));
+}
+
+/**
+ * Each block of `before` that stands more than 1 px off its place in `after`, or is missing
+ * there: sub-pixel rounding of a line box is no move a reader sees.
+ */
+function moved(before: Block[], after: Block[]): string[] {
+  const off = (a: number, b: number) => Math.abs(a - b) > 1;
+  const blocks = Math.max(before.length, after.length);
+  return Array.from({ length: blocks }, (_, i) => [before[i], after[i]] as const)
+    .filter(([b, a]) => !b || !a || b.name !== a.name || off(b.y, a.y) || off(b.height, a.height))
+    .map(([b, a]) =>
+      `${(b ?? a).name}: y ${b?.y.toFixed(1)} → ${a?.y.toFixed(1)}, ` +
+      `height ${b?.height.toFixed(1)} → ${a?.height.toFixed(1)}`
     );
 }
 
@@ -120,7 +142,11 @@ Deno.test("the first screen's blocks stand where they stand without the fonts", 
       const before = await fallback.page.evaluate(firstScreenBoxes);
       await fallback.ctx.close();
       assert(final.length > 0, `${path} at ${width}: nothing on the first screen`);
-      assertEquals(before, final, `${path} at ${width}: a block moves when the fonts arrive`);
+      assertEquals(
+        moved(before, final),
+        [],
+        `${path} at ${width}: a block moves when the fonts arrive`,
+      );
     }
   }
 });
