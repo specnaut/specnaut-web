@@ -9,7 +9,7 @@
  * no touch size (WCAG 2.5.8 exempts them).
  */
 
-/** Running text, lists, links, code, quotes, tables and images, shared by docs and releases. */
+/** Running text, lists, links, code, quotes and images, shared by docs and releases. */
 const BODY = [
   "text-[15px] leading-relaxed text-ink/85 [overflow-wrap:anywhere] md:text-[16px] md:leading-[1.75]",
   "[&_p]:mt-4 [&_ul]:mt-3 [&_ol]:mt-3 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5",
@@ -24,7 +24,6 @@ const BODY = [
   "[&_blockquote]:mt-6 [&_blockquote]:rounded-2xl [&_blockquote]:border",
   "[&_blockquote]:border-indigo-brand/30 [&_blockquote]:bg-indigo-brand/10 [&_blockquote]:p-5",
   "[&_blockquote>p:first-child]:mt-0",
-  "[&_table]:mt-5 [&_table]:block [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:text-sm",
   "[&_th]:bg-white/5 [&_th]:px-4 [&_th]:py-3 [&_th]:text-left [&_th]:font-mono [&_th]:text-[11px]",
   "[&_th]:font-medium [&_th]:uppercase [&_th]:tracking-widest [&_th]:text-ink-muted",
   "[&_td]:border-t [&_td]:border-white/10 [&_td]:px-4 [&_td]:py-3 [&_td]:align-top",
@@ -32,6 +31,46 @@ const BODY = [
   "[&_summary]:font-semibold [&_summary]:text-ink [&_summary]:min-h-11",
   "[&_summary]:py-2.5 [&_summary]:leading-6",
 ].join(" ");
+
+/**
+ * Tables (issue #44). Running text may break anywhere, so a long URL never widens a phone's page;
+ * a cell given the same would shrink below its longest word and split `/task` over lines. So a
+ * cell breaks between words only, a header and a code token stay on one line, and a table wider
+ * than its column scrolls sideways inside its region (`scrollableTables`), never the page. The
+ * table itself stays a table, so a screen reader still reads it as one. `data-more`, set by
+ * js/tables.js, fades the edge more of the table lies past; a focused region shows it all.
+ */
+export const BODY_TABLES = [
+  "[&_[data-table-region]]:mt-5 [&_[data-table-region]]:max-w-full",
+  "[&_[data-table-region]]:overflow-x-auto [&_[data-table-region]]:rounded-sm [&_table]:text-sm",
+  "[&_:is(th,td)]:[overflow-wrap:normal] [&_th]:whitespace-nowrap [&_td_code]:whitespace-nowrap",
+  "[&_[data-more=end]]:[mask-image:linear-gradient(to_right,#000_calc(100%-3rem),transparent)]",
+  "[&_[data-more=start]]:[mask-image:linear-gradient(to_left,#000_calc(100%-3rem),transparent)]",
+  "[&_[data-more=both]]:[mask-image:linear-gradient(to_right,transparent,#000_3rem,#000_calc(100%-3rem),transparent)]",
+  "[&_[data-table-region]:focus-visible]:[mask-image:none]",
+].join(" ");
+
+/** Escapes text for a double-quoted attribute: it is sanitized, so a `<` is already `&lt;`. */
+const attribute = (text: string) => text.replaceAll('"', "&quot;");
+
+/**
+ * `html` with every table inside a region of its own: the region scrolls sideways when the table
+ * is wider than its column, and is focusable, so a keyboard scrolls it too; it is named by the
+ * table's header labels. Each opening and closing tag is wrapped on its own, so a nested table
+ * leaves nothing unbalanced. Run on sanitized HTML; the region carries no class (see above).
+ */
+export function scrollableTables(html: string): string {
+  return html.replace(/<table\b[^>]*>/g, (tag, at: number) => {
+    const end = html.indexOf("</thead>", at), next = html.indexOf("<table", at + 1);
+    const head = end !== -1 && (next === -1 || end < next) ? html.slice(at, end) : "";
+    const labels = [...head.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)]
+      .map(([, cell]) => cell.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim());
+    const name = labels.length ? `Table: ${labels.join(", ")}` : "Table";
+    return `<div data-table-region role="region" tabindex="0" aria-label="${
+      attribute(name)
+    }">${tag}`;
+  }).replaceAll("</table>", "</table></div>");
+}
 
 /**
  * A heading's permalink: a `#` beside it, shown on hover or focus. Scoped to a heading's own
@@ -64,5 +103,5 @@ const RELEASE_HEADINGS = [
   "[&_h6]:text-ink [&>:first-child]:mt-0",
 ].join(" ");
 
-export const DOCS_PROSE = `min-w-0 ${BODY} ${ANCHORS} ${DOCS_HEADINGS}`;
-export const RELEASE_PROSE = `min-w-0 ${BODY} ${RELEASE_HEADINGS}`;
+export const DOCS_PROSE = `min-w-0 ${BODY} ${BODY_TABLES} ${ANCHORS} ${DOCS_HEADINGS}`;
+export const RELEASE_PROSE = `min-w-0 ${BODY} ${BODY_TABLES} ${RELEASE_HEADINGS}`;

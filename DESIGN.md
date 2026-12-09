@@ -49,7 +49,9 @@ deviates from the mockups, with the reason.
 - **Rendered Markdown is styled from outside.** The docs and every release body come out of the GFM
   sanitizer, which keeps only its own short list of classes (a heading's `anchor`, an alert's
   `markdown-alert-*`); their look is descendant variants (`[&_h2]:…`) on the trusted wrapper around
-  them, spelled in `scripts/prose.ts`.
+  them, spelled in `scripts/prose.ts`. A table keeps its words whole, its header labels and code
+  tokens on one line, and scrolls sideways inside a focusable region the build puts around it
+  (`scrollableTables`), never the page; the region's edge fades where more of it lies.
 
 ## Enforcement
 
@@ -70,9 +72,10 @@ deviates from the mockups, with the reason.
 Plain ES modules under `docs/site/js/`, each an enhancement of a page that reads the same without
 it: `motion.js` (whether anything may move, and the bar's "Pause motion" switch, remembered across
 visits), `sky.js` (the canvas of stars and comets), `nav.js` (the bar docking), `parallax.js`,
-`copy.js` (the copy buttons, with their live region), `board.js` over the pure, unit-tested
-`board_model.js`, and `docs.js` (code copy buttons, the contents' search, the section marker). With
-motion off no timer or frame loop that drives an animation runs.
+`copy.js` (the copy buttons, with their live region), `tables.js` (which edge of a wide table's
+region fades), `board.js` over the pure, unit-tested `board_model.js`, and `docs.js` (code copy
+buttons, the contents' search, the section marker). With motion off no timer or frame loop that
+drives an animation runs.
 
 ## Deviations from the mockups
 

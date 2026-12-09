@@ -35,6 +35,7 @@ import { DOCS_HERO, docsBody } from "./docs_page.ts";
 import { fragment } from "./fragments.ts";
 import { copyLandingSite, type SiteSink } from "./landing.ts";
 import { pageHtml } from "./page_template.ts";
+import { scrollableTables } from "./prose.ts";
 import { fetchReleases, REPO_URL, resolveVersion } from "./releases.ts";
 
 const SOURCE = "docs/llms.md";
@@ -66,7 +67,7 @@ export interface SiteInputs {
  * release text never goes through the docs page's own Markdown pass.
  */
 function docsPage(inputs: SiteInputs, releases: Release[] | null): string {
-  const markdown = render(inputs.markdown, { allowIframes: false });
+  const markdown = scrollableTables(render(inputs.markdown, { allowIframes: false }));
   const recent = recentReleasesHtml(releases, 5);
   const link = render(TWIN_LINK, { allowIframes: false });
   return pageHtml({

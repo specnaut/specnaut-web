@@ -10,6 +10,7 @@
  * the sanitized HTML is rewritten by `scopeBody` alone. Pure: no I/O.
  */
 import { render, Renderer } from "@deno/gfm";
+import { scrollableTables } from "./prose.ts";
 import { PUBLISHED_AT_PATTERN, REPO_URL, TAG_PATTERN } from "./releases.ts";
 
 /** One published CLI release, as `fetchReleases()` checked it. */
@@ -117,20 +118,23 @@ export class ChangelogRenderer extends Renderer {
  * collide with each other or with the page's own ids — and gives every link a
  * fixed `rel` with no `target`, so no body link can hand the page to the tab
  * it opens. `unwrapLinks` removes the links themselves, for a `<summary>`,
- * where a link would steal the click that opens the release.
+ * where a link would steal the click that opens the release. Last, every
+ * table goes inside its scroll region (`scrollableTables`, prose.ts).
  */
 export function scopeBody(html: string, slug: string, unwrapLinks = false): string {
   if (!/^[a-z0-9-]+$/.test(slug)) throw new Error(`scopeBody: unsafe slug ${slug}`);
-  return html.replace(INVISIBLE, "").replace(/<[^>]+>/g, (tag) => {
-    if (/^<\/?a[\s>]/i.test(tag) && unwrapLinks) return "";
-    const scoped = tag
-      .replace(/(\s)id="/g, `$1id="${slug}-`)
-      .replace(/(\s)href="#/g, `$1href="#${slug}-`);
-    if (!/^<a[\s>]/i.test(scoped)) return scoped;
-    return scoped
-      .replace(/\s(?:target|rel)="[^"]*"/gi, "")
-      .replace(/^<a/i, '<a rel="noopener noreferrer"');
-  });
+  return scrollableTables(
+    html.replace(INVISIBLE, "").replace(/<[^>]+>/g, (tag) => {
+      if (/^<\/?a[\s>]/i.test(tag) && unwrapLinks) return "";
+      const scoped = tag
+        .replace(/(\s)id="/g, `$1id="${slug}-`)
+        .replace(/(\s)href="#/g, `$1href="#${slug}-`);
+      if (!/^<a[\s>]/i.test(scoped)) return scoped;
+      return scoped
+        .replace(/\s(?:target|rel)="[^"]*"/gi, "")
+        .replace(/^<a/i, '<a rel="noopener noreferrer"');
+    }),
+  );
 }
 
 /** The tags a one-liner keeps: it is set inside running text. */
