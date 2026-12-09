@@ -46,6 +46,13 @@ function tableBreaks() {
   };
 }
 
+/** The attributes that make a region a named stop in the tab order. */
+const regionState = (r: Element) => ({
+  tabindex: r.getAttribute("tabindex"),
+  role: r.getAttribute("role"),
+  label: r.getAttribute("aria-label"),
+});
+
 const browser = await launch();
 const site = await serveSite();
 
@@ -96,10 +103,20 @@ Deno.test("at 375, a wide table scrolls by keyboard, and its edge shows where mo
     },
     undefined,
     { timeout: 3000 },
-  ).catch(() => {});
+  );
   const end = await state();
   assert(end.left > 0, "the arrow keys do not scroll the focused region");
   assertEquals(end.more, "start");
+  // A table that fits is no stop for the keyboard: the script takes its region out of the tab
+  // order, and gives it back the moment it overflows.
+  const fits = await page.locator("[data-table-region]:not([data-more])").first().elementHandle();
+  assert(fits, "no table fits its column at 375");
+  assertEquals(await fits.evaluate(regionState), { tabindex: null, role: null, label: null });
+  await page.setViewportSize({ width: 200, height: 860 });
+  await page.waitForFunction(() =>
+    document.querySelectorAll("[data-table-region]:not([data-more])").length === 0
+  );
+  assertEquals((await fits.evaluate(regionState)).tabindex, "0");
   await ctx.close();
   assertEquals(problems, []);
 });

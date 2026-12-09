@@ -74,3 +74,11 @@ Deno.test("the region says which way more of the table lies", () => {
   assertEquals(moreOf(150, 600, 300), "both");
   assertEquals(moreOf(299.5, 600, 300), "start");
 });
+
+// A right-to-left region starts at 0 and scrolls into negative values.
+Deno.test("in a right-to-left region, more lies the same way, scrollLeft running negative", () => {
+  assertEquals(moreOf(-0, 600, 300), "end");
+  assertEquals(moreOf(-150, 600, 300), "both");
+  assertEquals(moreOf(-299.5, 600, 300), "start");
+  assertEquals(moreOf(-0.5, 300, 300), "");
+});

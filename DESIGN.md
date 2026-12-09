@@ -73,9 +73,9 @@ Plain ES modules under `docs/site/js/`, each an enhancement of a page that reads
 it: `motion.js` (whether anything may move, and the bar's "Pause motion" switch, remembered across
 visits), `sky.js` (the canvas of stars and comets), `nav.js` (the bar docking), `parallax.js`,
 `copy.js` (the copy buttons, with their live region), `tables.js` (which edge of a wide table's
-region fades), `board.js` over the pure, unit-tested `board_model.js`, and `docs.js` (code copy
-buttons, the contents' search, the section marker). With motion off no timer or frame loop that
-drives an animation runs.
+region fades; a table that fits leaves the tab order), `board.js` over the pure, unit-tested
+`board_model.js`, and `docs.js` (code copy buttons, the contents' search, the section marker). With
+motion off no timer or frame loop that drives an animation runs.
 
 ## Deviations from the mockups
 
