@@ -4,8 +4,7 @@
 // page's CSP allows no inline style, so an inline one would also be dropped.
 
 import { assert, assertEquals, assertStringIncludes } from "@std/assert";
-import { buildDocs } from "../scripts/build-docs.ts";
-import { captureSink } from "./_capture_sink.ts";
+import { builtPages } from "./_built_pages.ts";
 
 /** Every file under `dir`, recursively. */
 async function walk(dir: string): Promise<string[]> {
@@ -15,22 +14,6 @@ async function walk(dir: string): Promise<string[]> {
     out.push(...(e.isDirectory ? await walk(path) : [path]));
   }
   return out;
-}
-
-/** The built pages: the generated ones and the landing, from invented build values. */
-async function pages(): Promise<Record<string, string>> {
-  let files: Record<string, string> = {};
-  const sink = captureSink();
-  await buildDocs({
-    outDir: "out",
-    version: "9.8.7",
-    appUrl: "https://app.example.test",
-    fetchReleases: () => Promise.resolve(null),
-    write: (_dir, generated) => Promise.resolve(void (files = generated)),
-    siteSink: sink,
-  });
-  const html = Object.entries(files).filter(([path]) => path.endsWith(".html"));
-  return Object.fromEntries([...html, ["index.html", sink.texts.get("out/index.html") ?? ""]]);
 }
 
 Deno.test("no stylesheet is written by hand: the site's sources hold no CSS", async () => {
@@ -49,7 +32,7 @@ Deno.test("no source styles anything inline: no style attribute, no <style> elem
 });
 
 Deno.test("every page links the compiled sheet and no other, and its CSP lets no other origin style it", async () => {
-  for (const [path, html] of Object.entries(await pages())) {
+  for (const [path, html] of Object.entries(await builtPages())) {
     const sheets = [
       ...html.matchAll(
         /<link[^>]*rel="stylesheet"[^>]*>|<link[^>]*href="[^"]*"[^>]*rel="stylesheet"[^>]*>/g,
