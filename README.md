@@ -23,7 +23,7 @@ docs/
 │   ├── js/                      # plain ES modules: sky, bar, parallax, copy, board, docs
 │   └── assets/                  # og-card, logo, the crew as WebP and as email PNG
 ├── ops/hosting.md               # how specnaut.com is served + crawler access
-└── cloud-credentials.md
+└── project-credentials.md        # where `specnaut project login` keeps its tokens
 scripts/build-docs.ts            # the static-site builder (Deno + @deno/gfm)
 scripts/tailwind.ts              # compiles docs-dist/site.css from tw.js (theme.ts loads it)
 scripts/crew.ts, crew_tiers.ts   # the robots as markup, and where they float per width tier

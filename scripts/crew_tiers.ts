@@ -64,7 +64,7 @@ export const HOME_TIERS: Tier[] = [
       bot("dependency", 32, 90, 96, 0.35),
       bot("classic-01", 94, 34, 92, 0.3),
       bot("tester", 5, 32, 100, 0.4),
-      bot("cloud", 38, 15, 70, 0.25),
+      bot("project", 38, 15, 70, 0.25),
       bot("owner", 62, 14, 78, 0.25, true),
     ],
   },

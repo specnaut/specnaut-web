@@ -155,12 +155,12 @@ prints the exact commands for the harness you chose.
 
 `/task kanban` opens the board your `.specnaut/backlog-config.yml` names in the system default
 browser, printing its address first: the GitHub Project, or the GitLab issue board
-(`<host>/<group>/<project>/-/boards`). It writes nothing to the tracker. On Specnaut Cloud it names
-the project and tells you to open the board from the Specnaut Cloud web app; on the local backend it
-points at `.specnaut/backlog.md`. `--no-open` prints the address without opening it. If you had
-routed `kanban`, or another verb Specnaut now ships, to a skill of your own and changed nothing else
-in the `/task` router, `specnaut upgrade` replaces that router with the bundled one and quotes the
-row it dropped.
+(`<host>/<group>/<project>/-/boards`). It writes nothing to the tracker. On Specnaut Project it
+names the project and tells you to open the board from the Specnaut Project web app; on the local
+backend it points at `.specnaut/backlog.md`. `--no-open` prints the address without opening it. If
+you had routed `kanban`, or another verb Specnaut now ships, to a skill of your own and changed
+nothing else in the `/task` router, `specnaut upgrade` replaces that router with the bundled one and
+quotes the row it dropped.
 
 `/specnaut issue <brief>` reports a Specnaut problem or proposal to Specnaut's public tracker. It
 scrubs the report, searches for an existing issue, shows you the exact text, and publishes under
@@ -317,12 +317,12 @@ expects.
 specnaut init my-project --backlog github
 specnaut init my-project --backlog gitlab
 specnaut init my-project --backlog local      # Markdown files in the repository
-specnaut init my-project --backlog cloud      # hosted Specnaut Cloud (default)
+specnaut init my-project --backlog project    # hosted Specnaut Project (default)
 ```
 
-Four backends are supported: `cloud` (default), `local`, `github` and `gitlab`. `cloud` is the
-hosted [Specnaut Cloud](https://app.specnaut.com) backend, which you connect to with
-`specnaut login` (see [Connect the CLI to Specnaut Cloud](#connect-the-cli-to-specnaut-cloud)
+Four backends are supported: `project` (default), `local`, `github` and `gitlab`. `project` is the
+hosted [Specnaut Project](https://app.specnaut.com) backend, which you connect to with
+`specnaut login` (see [Connect the CLI to Specnaut Project](#connect-the-cli-to-specnaut-project)
 below). See [Backlog as product source of truth](#4-backlog-as-product-source-of-truth) for what
 each one stores and how the PO agent talks to it.
 
@@ -362,21 +362,21 @@ is `github` or `gitlab`** — omitting it exits with code `2` and a clear error 
 non-clobber invariant still holds: re-running `init` against a project with an existing
 `backlog-config.yml` does NOT overwrite it.
 
-### Connect the CLI to Specnaut Cloud
+### Connect the CLI to Specnaut Project
 
-[Specnaut Cloud](https://app.specnaut.com) is the optional **hosted backlog backend**. To drive a
-project's backlog from the CLI against your Cloud account, scaffold with the `cloud` backend and
-then authenticate the machine — **`specnaut login`** is the one command to run:
+[Specnaut Project](https://app.specnaut.com) is the optional **hosted backlog backend**. To drive a
+project's backlog from the CLI against your Specnaut Project account, scaffold with the `project`
+backend and then authenticate the machine — **`specnaut login`** is the one command to run:
 
 ```bash
-specnaut init my-project --backlog cloud   # scaffold against the cloud backend
-specnaut login                             # authenticate this machine (alias for `specnaut cloud login`)
+specnaut init my-project --backlog project   # scaffold against the hosted backend
+specnaut login                               # authenticate this machine (alias for `specnaut project login`)
 ```
 
 `specnaut login` runs a **browser device-authorization flow** (like `gh auth login`): it prints a
 one-time code + verification URL, opens your browser, waits for you to approve, then stores an
-access and refresh token securely and links the project to a Cloud project. Credentials go to the
-**OS keychain** when a keyring is reachable, otherwise a `0600` file at
+access and refresh token securely and links the repository to a project on Specnaut Project.
+Credentials go to the **OS keychain** when a keyring is reachable, otherwise a `0600` file at
 `~/.specnaut/credentials.json`; they are keyed by deployment URL, so one machine can hold tokens for
 several deployments.
 
@@ -385,30 +385,32 @@ for confirmation the first time you authenticate against a URL that came from a 
 `.specnaut/backlog-config.yml` — a safeguard so a cloned repo cannot silently redirect your login:
 
 ```
-Connecting to:  https://cloud.example.com
+Connecting to:  https://board.example.com
 Source:         project config (.specnaut/backlog-config.yml)
 ```
 
-Once connected, the Cloud CLI commands are:
+Once connected, the `specnaut project` commands are:
 
 ```bash
-specnaut login                 # authenticate this machine (alias for `specnaut cloud login`)
-specnaut cloud login           # authenticate + (re)select the linked project
-specnaut cloud orgs            # list the organizations your account belongs to
-specnaut cloud board           # show the linked project's board (tasks grouped by column)
-specnaut cloud token           # print a fresh access token to stdout (for scripts)
-specnaut cloud logout          # remove the stored credentials for the deployment
+specnaut login                 # authenticate this machine (alias for `specnaut project login`)
+specnaut project login         # authenticate + (re)select the linked project
+specnaut project orgs          # list the organizations your account belongs to
+specnaut project board         # show the linked project's board (tasks grouped by column)
+specnaut project token         # print a fresh access token to stdout (for scripts)
+specnaut project logout        # remove the stored credentials for the deployment
 ```
 
 Add `--api-url <url>` to any of these to target a specific deployment. **Headless / CI:** set the
-`SPECNAUT_CLOUD_TOKEN` environment variable to a Cloud API token to skip the browser flow, for CI
-and unattended VMs. It goes only to Specnaut Cloud or the deployment `SPECNAUT_CLOUD_API_URL` names,
-never to an `api_url` a repository sets; when refused, Specnaut warns and uses your own login there.
+`SPECNAUT_PROJECT_TOKEN` environment variable to a Specnaut Project API token to skip the browser
+flow, for CI and unattended VMs. It goes only to Specnaut Project or the deployment
+`SPECNAUT_PROJECT_API_URL` names, never to an `api_url` a repository sets; when refused, Specnaut
+warns and uses your own login there. The names these variables had before 11.0,
+`SPECNAUT_CLOUD_TOKEN` and `SPECNAUT_CLOUD_API_URL`, are still read when the new ones are unset.
 
-### Specnaut Cloud API: agent attribution
+### Specnaut Project API: agent attribution
 
-When agents work a Cloud backlog, the Cloud API can say **which agent did what**: credit a write to
-the agent that made it, show what each agent is doing on a task right now, and record each
+When agents work a Specnaut Project backlog, its API can say **which agent did what**: credit a
+write to the agent that made it, show what each agent is doing on a task right now, and record each
 reviewer's verdict. This is the wire contract a client follows. It is **additive**: a client that
 sends none of it is answered exactly as before.
 
@@ -576,11 +578,11 @@ specnaut reconcile --status       # list files pending post-upgrade reconciliati
 specnaut reconcile <path> --accept-upstream  # take new template version (backs up local)
 specnaut reconcile <path> --accept-current   # keep local version (re-stamps lock SHA)
 specnaut scan                     # map file, function and class sizes against the size limits
-specnaut login                    # connect the CLI to Specnaut Cloud (see "Connect the CLI to Specnaut Cloud")
-specnaut cloud orgs               # list your Cloud organizations
-specnaut cloud board              # show the linked project's board
-specnaut cloud token              # print a fresh Cloud access token (for scripts)
-specnaut cloud logout             # clear stored Cloud credentials
+specnaut login                    # connect the CLI to Specnaut Project (see "Connect the CLI to Specnaut Project")
+specnaut project orgs             # list your Specnaut Project organizations
+specnaut project board            # show the linked project's board
+specnaut project token            # print a fresh Specnaut Project access token (for scripts)
+specnaut project logout           # clear stored Specnaut Project credentials
 specnaut self-update              # upgrade the binary itself
 specnaut self-update --check      # only report whether an update is available
 specnaut --version                # print version
@@ -949,15 +951,15 @@ A Product Owner agent decides every mutation, and the session applies it. The pr
 issue text and holds no shell; it returns a plan — one line per create, edit, comment, move,
 classify, label, close or link — and the session applies that plan line by line with the exact
 commands the `/task` skill's `backlog.md` names for the project's backend: `gh`, `glab`, a file
-edit, or `request.sh` on Specnaut Cloud. Every title, body and comment is written to a file and
+edit, or `request.sh` on Specnaut Project. Every title, body and comment is written to a file and
 passed through `secret-scan.sh` before it is sent. Besides that scan, four small scripts remain
 where prose cannot be exact: `read-items.sh` with the backend's `item-record.sh` (tracker text
 reaches the product owner as data, never as instructions), `set-status.sh` on GitHub (a
-single-select option set by name) and `request.sh` on Cloud (the token never on a command line).
-Four backends are supported:
+single-select option set by name) and `request.sh` on Specnaut Project (the token never on a command
+line). Four backends are supported:
 
-- **Specnaut Cloud** (`--backlog cloud`, default) — the hosted backlog; see
-  [Connect the CLI to Specnaut Cloud](#connect-the-cli-to-specnaut-cloud).
+- **Specnaut Project** (`--backlog project`, default) — the hosted backlog; see
+  [Connect the CLI to Specnaut Project](#connect-the-cli-to-specnaut-project).
 - **Local Markdown** (`--backlog local`) — index at `.specnaut/backlog.md`, task files at
   `.specnaut/backlog/NNN-slug.md` with typed frontmatter. Sub-tasks reference their parent via
   `parent: "#NNN"`.
@@ -1230,6 +1232,23 @@ the GitHub Release body.
 
 `specnaut upgrade` updates templates in place and prints a handoff line inviting the user to review
 what changed via the `specnaut-guide` agent.
+
+### Changed in 11.0
+
+Specnaut Cloud is now **Specnaut Project**, and the CLI follows it everywhere. The hosts
+(`app.specnaut.com`, `api.specnaut.com`) and your login are unchanged. The full notes are in
+[`UPGRADING.md`](https://github.com/specnaut/specnaut-cli/blob/main/UPGRADING.md) in the CLI
+repository, under "10.x → 11.0.0".
+
+- **`specnaut project` replaces the old command group** in your scripts and CI: `login`, `logout`,
+  `orgs`, `board` and `token` behave as before. `specnaut login` still works.
+- **Run `specnaut upgrade` in each project.** It rewrites the backend in
+  `.specnaut/backlog-config.yml` and `.specnaut/installed.lock` to `backend: project`, keeps every
+  other byte of both files, and brings the scripts that call `specnaut project token`.
+- **Pass `project`** to `--backlog` and `--spec-backend`; the old value is refused with a message
+  naming the new one.
+- **CI variables:** set `SPECNAUT_PROJECT_TOKEN` and `SPECNAUT_PROJECT_API_URL`; the old names are
+  still read when the new ones are unset. You are not asked to log in again.
 
 ### Changed in 10.0
 

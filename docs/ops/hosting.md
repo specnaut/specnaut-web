@@ -20,9 +20,9 @@ nightly at 06:00 UTC so the displayed CLI version and `version.json` track new
 `specnaut/specnaut-cli` releases without a manual trigger. `version.json` is regenerated in lockstep
 with each deploy.
 
-**`app.specnaut.com` is a different thing** — the Cloud app, which does sit behind Cloudflare. Its
-operational notes live in the Cloud half's `DEPLOY.md`, not here. Don't reason about one from the
-other.
+**`app.specnaut.com` is a different thing** — the Specnaut Project app, which does sit behind
+Cloudflare. Its operational notes live in that app's own repository, not here. Don't reason about
+one from the other.
 
 ## AI crawler access
 

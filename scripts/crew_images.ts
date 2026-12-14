@@ -10,7 +10,8 @@
  *
  * Stable URLs of the email renders. Mails already sent point at them forever: renaming, moving or
  * removing one breaks every such mail, so treat it as a breaking change. A redrawn cut-out may
- * replace a file in place, under the same name.
+ * replace a file in place, under the same name. A renamed robot keeps its old files as copies
+ * (`RETIRED_NAMES`), so its old URLs, listed here too, never stop resolving.
  *
  *   https://specnaut.com/assets/crew/access-email.png
  *   https://specnaut.com/assets/crew/architect-email.png
@@ -18,7 +19,6 @@
  *   https://specnaut.com/assets/crew/classic-01-email.png
  *   https://specnaut.com/assets/crew/classic-02-email.png
  *   https://specnaut.com/assets/crew/classic-03-email.png
- *   https://specnaut.com/assets/crew/cloud-email.png
  *   https://specnaut.com/assets/crew/dependency-email.png
  *   https://specnaut.com/assets/crew/developer-email.png
  *   https://specnaut.com/assets/crew/docs-email.png
@@ -28,10 +28,15 @@
  *   https://specnaut.com/assets/crew/owner-email.png
  *   https://specnaut.com/assets/crew/performance-email.png
  *   https://specnaut.com/assets/crew/planner-email.png
+ *   https://specnaut.com/assets/crew/project-email.png
  *   https://specnaut.com/assets/crew/reviewer-email.png
  *   https://specnaut.com/assets/crew/rocket-email.png
  *   https://specnaut.com/assets/crew/security-email.png
  *   https://specnaut.com/assets/crew/tester-email.png
+ *
+ * Retired names, kept as copies of their successor's files:
+ *
+ *   https://specnaut.com/assets/crew/cloud-email.png
  *
  * Usage: deno run --allow-read --allow-write=docs/site/assets/crew --allow-run=cwebp,ffmpeg scripts/crew_images.ts
  */
@@ -48,6 +53,22 @@ export const EMAIL_DRAWN_PX = 160;
 export const EMAIL_WIDTH = 2 * EMAIL_DRAWN_PX;
 /** Under 60 KB each: a mail carries several, and clients clip or block heavy ones. */
 export const EMAIL_MAX_BYTES = 60 * 1024;
+
+/**
+ * Robots renamed after mails embedded their render, old name → new name. GitHub Pages serves no
+ * redirect, so the old name's files stay published as byte copies of the new name's: a mail
+ * already sent keeps its image. The encoder rewrites the copies with the successor's files, so a
+ * redrawn cut-out never leaves them behind.
+ */
+export const RETIRED_NAMES: Readonly<Record<string, string>> = { cloud: "project" };
+
+/** Every file a retired name keeps, paired with the successor's file it copies. */
+export const retiredFiles = (old: string, successor: string): [string, string][] => [
+  ...CREW_WIDTHS.map((
+    w,
+  ): [string, string] => [`${OUT}/${old}-${w}.webp`, `${OUT}/${successor}-${w}.webp`]),
+  [emailPath(old), emailPath(successor)],
+];
 
 /** Where a robot's email render is committed; the site publishes it at `emailUrl`. */
 export const emailPath = (name: string) => `${OUT}/${name}-email.png`;
@@ -87,6 +108,9 @@ if (import.meta.main) {
       await encode(`${SOURCE}/${entry.name}`, `${OUT}/${name}-${width}.webp`, width);
     }
     await encodeEmail(`${SOURCE}/${entry.name}`, emailPath(name));
+  }
+  for (const [old, successor] of Object.entries(RETIRED_NAMES)) {
+    for (const [kept, current] of retiredFiles(old, successor)) await Deno.copyFile(current, kept);
   }
   console.log(`✓ encoded ${SOURCE}/*.png into ${OUT}/`);
 }

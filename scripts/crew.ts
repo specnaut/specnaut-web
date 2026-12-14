@@ -21,7 +21,7 @@ export const CREW = [
   "docs",
   "planner",
   "rocket",
-  "cloud",
+  "project",
   "mechanic",
   "explorer",
   "captain",

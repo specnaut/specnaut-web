@@ -30,7 +30,7 @@
         title: { before: "Your AI agent team, ready for", plate: "lift-off" },
         lede:
           "A spec-first framework for your coding agent: plan, implement, review, merge. " +
-          "One binary in your repo, and a cloud board when the team grows.",
+          "One binary in your repo, and a hosted board when the team grows.",
         // One prompt for every harness: the Markdown it links asks the agent which one it is.
         prompt: "Set up Specnaut in this repository: https://example.com/SKILL.md",
         harnesses: ["Claude Code", "Cursor", "Codex", "Copilot", "OpenCode", "Antigravity"],
@@ -106,7 +106,7 @@
                 {lede}
               </p>
               <div className="rise flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row" style={{ "--delay": "240ms" }}>
-                {/* Cloud leads: it is the product. The glyph says what opens: a board. */}
+                {/* Specnaut Project leads: it is the product. The glyph says what opens: a board. */}
                 <a href="login.html" className="inline-flex h-12 items-center justify-center gap-2.5 rounded-xl bg-indigo-brand px-6 font-bold text-space-900 transition hover:brightness-110">
                   <BoardIcon className="h-[18px] w-[18px]" /> Open the board
                 </a>
@@ -418,22 +418,22 @@
         );
       }
 
-      function CloudBoard() {
+      function ProjectBoard() {
         return (
-          <section id="cloud" className="relative scroll-mt-24 px-5 py-20 md:py-28">
+          <section id="project" className="relative scroll-mt-24 px-5 py-20 md:py-28">
             <div className="mx-auto max-w-6xl">
               <div className="grid grid-cols-[minmax(0,1fr)] items-end gap-8 lg:grid-cols-[minmax(0,1fr)_auto]">
                 <div>
                   <p className="inline-flex items-center gap-2 rounded-full bg-peach px-3 py-1 font-mono text-xs font-medium uppercase tracking-widest text-space-900">
-                    <BoardIcon className="h-3.5 w-3.5" /> Specnaut Cloud
+                    <BoardIcon className="h-3.5 w-3.5" /> Specnaut Project
                   </p>
                   <div className="mt-4">
                     <SectionHead eyebrow="" title="The board your agents" plate="work from">
-                      The framework lives in your repository. Cloud is the board on top of it: every task a card, moved by the agents as the work advances, in front of the whole team.
+                      The framework lives in your repository. Specnaut Project is the board on top of it: every task a card, moved by the agents as the work advances, in front of the whole team.
                     </SectionHead>
                   </div>
                 </div>
-                <BigBot who="cloud" className="lg:!h-64 lg:!w-64" />
+                <BigBot who="project" className="lg:!h-64 lg:!w-64" />
               </div>
 
               <LiveBoard />
@@ -471,7 +471,7 @@
                 <Glass><Why /></Glass>
                 <Flight />
                 <Glass><Roster /></Glass>
-                <CloudBoard />
+                <ProjectBoard />
                 <Glass><Closing /></Glass>
               </div>
             </main>

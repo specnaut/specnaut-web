@@ -10,6 +10,8 @@ import {
   EMAIL_WIDTH,
   emailPath,
   emailUrl,
+  RETIRED_NAMES,
+  retiredFiles,
 } from "../scripts/crew_images.ts";
 
 const OUT = "docs/site/assets/crew";
@@ -36,7 +38,20 @@ Deno.test("every robot has exactly one email render, and no render names a missi
   for await (const entry of Deno.readDir(OUT)) {
     if (entry.name.endsWith("-email.png")) renders.push(`${OUT}/${entry.name}`);
   }
-  assertEquals(renders.sort(), CREW.map(emailPath).sort());
+  const retired = Object.keys(RETIRED_NAMES).map(emailPath);
+  assertEquals(renders.sort(), [...CREW.map(emailPath), ...retired].sort());
+});
+
+Deno.test("a renamed robot's old files stay published, as copies of its successor's", async () => {
+  // Mails already sent embed the old email URL: the rename must not break them.
+  assert(Object.keys(RETIRED_NAMES).length > 0, "no retired name to keep");
+  for (const [old, successor] of Object.entries(RETIRED_NAMES)) {
+    assert((CREW as readonly string[]).includes(successor), `${old} → ${successor}: no such robot`);
+    assert(!(CREW as readonly string[]).includes(old), `${old} is retired and still in the crew`);
+    for (const [kept, current] of retiredFiles(old, successor)) {
+      assertEquals(await Deno.readFile(kept), await Deno.readFile(current), `${kept} drifted`);
+    }
+  }
 });
 
 Deno.test("every email render is under the mail ceiling", async () => {
@@ -58,6 +73,8 @@ Deno.test("every email render is 2x its drawn width, with a transparent backgrou
 
 Deno.test("the script's header lists every stable URL, the one place a consumer reads", async () => {
   const header = (await Deno.readTextFile("scripts/crew_images.ts")).split("*/")[0];
-  for (const name of CREW) assert(header.includes(emailUrl(name)), `${emailUrl(name)} unlisted`);
+  for (const name of [...CREW, ...Object.keys(RETIRED_NAMES)]) {
+    assert(header.includes(emailUrl(name)), `${emailUrl(name)} unlisted`);
+  }
   assert(header.includes("breaks"), "the header does not warn that a rename breaks sent mails");
 });

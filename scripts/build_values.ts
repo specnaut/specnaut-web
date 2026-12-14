@@ -3,7 +3,7 @@
  *
  * `docs/llms.md`, `docs/SKILL.md` and the static landing carry
  * `__SPECNAUT_…__` placeholders where a value changes with the build (the
- * release, the Cloud origin) or must be spelled once for every page (the
+ * release, the app origin) or must be spelled once for every page (the
  * install command). Each value is defined here once; `buildValues` maps every
  * placeholder to it, and every source goes through the same map.
  */
@@ -32,7 +32,7 @@ export const CUSTOM_DOMAIN = "specnaut.com";
 export const SITE_URL = `https://${CUSTOM_DOMAIN}`;
 
 /**
- * Cloud app origin for the site's "Cloud →" / "Start free" / sign-in links.
+ * Specnaut Project app origin for the site's "Open the board" and "Log in" links.
  * Single source of truth — defaults to production and is overridden at build
  * time via the `SPECNAUT_APP_URL` env var. The local docker stack sets it to
  * `http://app.specnaut.localhost` so the sign-in funnel can be exercised end to
@@ -45,7 +45,7 @@ const DEFAULT_APP_URL = "https://app.specnaut.com";
 const APP_URL_PLACEHOLDER = "__SPECNAUT_APP_URL__";
 const APP_HOST_PLACEHOLDER = "__SPECNAUT_APP_HOST__";
 
-/** Resolve the Cloud app origin for this build (env override → prod default). */
+/** Resolve the Specnaut Project app origin for this build (env override → prod default). */
 export function resolveAppUrl(): string {
   return Deno.env.get("SPECNAUT_APP_URL") ?? DEFAULT_APP_URL;
 }

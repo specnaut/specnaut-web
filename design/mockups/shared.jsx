@@ -18,7 +18,7 @@ const CREW = [
   "docs",
   "planner",
   "rocket",
-  "cloud",
+  "project",
   "mechanic",
   "explorer",
   "captain",
@@ -262,8 +262,8 @@ function Logo({ href = "hero.html" }) {
 }
 
 /**
- * What Cloud is, as a glyph: a board. A frame, and three columns each holding its own
- * load of cards. The same drawing as `../logo/cloud-board.svg`.
+ * What Specnaut Project is, as a glyph: a board. A frame, and three columns each holding its own
+ * load of cards. The same drawing as `../logo/project-board.svg`.
  */
 function BoardIcon({ className = "h-4 w-4" }) {
   return (
@@ -527,7 +527,7 @@ const HOME_TIERS = [
       bot("dependency", 32, 90, 96, 0.35),
       bot("classic-01", 94, 34, 92, 0.3),
       bot("tester", 5, 32, 100, 0.4),
-      bot("cloud", 38, 15, 70, 0.25),
+      bot("project", 38, 15, 70, 0.25),
       bot("owner", 62, 14, 78, 0.25, true),
     ],
   },

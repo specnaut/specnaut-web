@@ -134,7 +134,7 @@ Deno.test("SKILL.md names only the CLI flags audited against the CLI's parser", 
 const sentences = (text: string) => text.replace(/\s+/g, " ").split(/(?<=[.!?]) /);
 
 Deno.test("SKILL.md names the token command and the overwrite flags only to forbid them", () => {
-  for (const banned of ["cloud token", "--force", "--reset-baseline", "--reset-preserved"]) {
+  for (const banned of ["project token", "--force", "--reset-baseline", "--reset-preserved"]) {
     const naming = sentences(skill).filter((s) => s.includes(banned));
     assert(naming.length > 0, `the must-not on ${banned} is gone`);
     for (const sentence of naming) {
@@ -180,9 +180,15 @@ Deno.test("step 3 calls the binary at the path the installer reports, whichever 
   assertMatch(check, /\bstop\b/, `the version check does not stop the run: ${check}`);
 });
 
-Deno.test("cloud login is the user's, run from this repository's root", () => {
-  // `specnaut cloud login` links the project in the directory it runs in.
-  assertStringIncludes(skill, "`cd <this repository's root> && specnaut cloud login`");
+Deno.test("project login is the user's, run from this repository's root", () => {
+  // `specnaut project login` links the project in the directory it runs in.
+  assertStringIncludes(skill, "`cd <this repository's root> && specnaut project login`");
+});
+
+Deno.test("SKILL.md names no command, flag value or product the CLI renamed away", () => {
+  // The CLI's major renamed `specnaut cloud …` to `specnaut project …` and the `cloud` backend to
+  // `project`: an agent following an old spelling runs a command the binary no longer has.
+  assert(!/cloud/i.test(skill), "SKILL.md still says cloud");
 });
 
 Deno.test("the hero's copied prompt names a file the build publishes", () => {

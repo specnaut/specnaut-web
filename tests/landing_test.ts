@@ -1,5 +1,5 @@
 // copyLandingSite is how the hand-written landing reaches specnaut.com: the
-// only step that fills its placeholders (the release, the Cloud origin, the
+// only step that fills its placeholders (the release, the app origin, the
 // install command, the agent prompt). These tests read its real output
 // through a capture sink, on the real docs/site/.
 
@@ -17,7 +17,7 @@ const SECTION_IDS = [
   "how-title",
   "agents",
   "crew-title",
-  "cloud-title",
+  "project-title",
   "closing-title",
   "install-snippet",
 ];
