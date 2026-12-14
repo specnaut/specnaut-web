@@ -95,11 +95,12 @@ Deno.test("at 375, a wide table scrolls by keyboard, and its edge shows where mo
   assert(start.mask.includes("gradient"), `no fade at the hidden edge: ${start.mask}`);
   await region.focus();
   for (let i = 0; i < 40; i++) await page.keyboard.press("ArrowRight");
-  // Keyboard scrolling is animated: wait for the region to reach its end.
+  // Keyboard scrolling is animated, and the scroll event that marks the edge lands a frame after
+  // the position: wait for the region to reach its end AND to say so.
   await page.waitForFunction(
     () => {
-      const r = document.querySelector("[data-table-region]")!;
-      return r.scrollLeft + r.clientWidth >= r.scrollWidth - 1;
+      const r = document.querySelector<HTMLElement>("[data-table-region]")!;
+      return r.scrollLeft + r.clientWidth >= r.scrollWidth - 1 && r.dataset.more === "start";
     },
     undefined,
     { timeout: 3000 },
